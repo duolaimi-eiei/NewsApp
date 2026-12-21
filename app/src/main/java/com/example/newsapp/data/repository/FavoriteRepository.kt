@@ -41,6 +41,18 @@ class FavoriteRepository(context: Context) {
         }
     }
 
+    // 查询某条新闻是否已收藏（详情页进入时回显按钮状态用）
+    fun checkFavorite(userId: Int, newsId: String, callback: CheckCallback) {
+        executorService.execute {
+            val isFav = favoriteDao.isFavorited(userId, newsId)
+            mainHandler.post { callback.onResult(isFav) }
+        }
+    }
+
+    fun interface CheckCallback {
+        fun onResult(isFavorited: Boolean)
+    }
+
     fun interface ToggleCallback {
         fun onResult(isNowFavorited: Boolean)
     }

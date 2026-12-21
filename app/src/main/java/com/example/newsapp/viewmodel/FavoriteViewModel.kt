@@ -15,6 +15,17 @@ class FavoriteViewModel(application: Application) : AndroidViewModel(application
     @JvmField
     var toggleResult: MutableLiveData<Boolean> = MutableLiveData()
 
+    // 详情页进入时查询得到的收藏状态，用于回显按钮
+    @JvmField
+    var favoriteStatus: MutableLiveData<Boolean> = MutableLiveData()
+
+    // 供 B 模块详情页调用：查询当前用户是否已收藏该新闻
+    fun checkFavorite(userId: Int, newsId: String) {
+        repository.checkFavorite(userId, newsId) { isFav ->
+            favoriteStatus.setValue(isFav)
+        }
+    }
+
     fun toggleFavorite(userId: Int, newsId: String) {
         repository.toggleFavorite(userId, newsId) { isFav ->
             toggleResult.setValue(isFav)

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/news_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/tvEditTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="新增新闻"
+            android:textColor="@color/news_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="20dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="标题"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+        <EditText
+            android:id="@+id/etEditTitle"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/news_search_bg"
+            android:hint="请输入新闻标题"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="分类"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+        <EditText
+            android:id="@+id/etEditCategory"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/news_search_bg"
+            android:hint="例如：科技 / 校园 / 生活"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="来源（作者）"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+        <EditText
+            android:id="@+id/etEditAuthor"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/news_search_bg"
+            android:hint="请输入来源"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="正文内容"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+        <EditText
+            android:id="@+id/etEditContent"
+            android:layout_width="match_parent"
+            android:layout_height="160dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/news_search_bg"
+            android:hint="请输入新闻正文"
+            android:gravity="top"
+            android:padding="14dp"
+            android:textColor="@color/news_text_primary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="24dp"
+            android:text="保存"
+            android:textSize="16sp"
+            android:backgroundTint="@color/news_primary" />
+
+        <Button
+            android:id="@+id/btnDelete"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:text="删除这条新闻"
+            android:textSize="16sp"
+            android:backgroundTint="@color/news_text_secondary"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

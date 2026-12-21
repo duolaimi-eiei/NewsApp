@@ -37,6 +37,24 @@
             android:name=".FavoriteActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- B 模块：新闻相关页面 -->
+        <activity
+            android:name=".NewsListActivity"
+            android:exported="false" />
+        <activity
+            android:name=".NewsDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".NewsManageActivity"
+            android:exported="false" />
+        <activity
+            android:name=".NewsEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
