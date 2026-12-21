@@ -6,7 +6,7 @@
 
 NewsApp 是由两名同学共同开发的 Android 课程项目，计划围绕「新闻浏览 + 本地收藏」展开：用户可以注册、登录，在本地查看新闻列表与新闻详情，按关键词搜索或按分类筛选新闻，并将感兴趣的新闻加入收藏；同时支持在本地对新闻数据进行新增、修改、删除和查询（CRUD）。
 
-当前仓库处于第一版开发阶段，已完成工程初始化、Room 数据库骨架，以及用户与收藏模块的数据层和基础页面；新闻业务模块尚未提交，具体进度见「开发进度」。
+当前仓库处于第一版开发阶段，已完成工程初始化、Room 数据库骨架，以及用户与收藏模块的数据层和基础页面；A 负责的用户与收藏模块已从 Java 迁移为 Kotlin，可使用 AGP 内置 Kotlin 与 KSP 构建。新闻业务模块尚未提交，具体进度见「开发进度」。
 
 ## 主要功能
 
@@ -25,16 +25,16 @@ NewsApp 是由两名同学共同开发的 Android 课程项目，计划围绕「
 
 | 类别 | 当前选型 |
 | --- | --- |
-| 开发语言 | Java 11 |
+| 开发语言 | Kotlin（AGP 内置 Kotlin，KGP 2.2.10，JVM target 11） |
 | 平台与 SDK | Android，`minSdk 24` / `targetSdk 37` / `compileSdk 37` |
 | 界面 | XML 布局，AppCompat 1.6.1、Material Components 1.10.0、ConstraintLayout 2.1.4、Activity 1.8.0 |
 | 架构组件 | ViewModel（`AndroidViewModel`）、LiveData |
-| 本地存储 | Room 2.6.1（`room-runtime` + `annotationProcessor`） |
-| 构建工具 | Gradle 9.5.0、Android Gradle Plugin 9.3.0，Groovy DSL + Version Catalog |
-| 测试 | JUnit 4.13.2、AndroidX Test / Espresso 3.5.1（目前仅有工程默认模板测试） |
+| 本地存储 | Room 2.6.1（`room-runtime` + KSP `androidx.room:room-compiler`） |
+| 构建工具 | Gradle 9.5.0、Android Gradle Plugin 9.3.0、AGP 内置 Kotlin、KSP 2.3.16，Groovy DSL + Version Catalog |
+| 测试 | JUnit 4.13.2、AndroidX Test / Espresso 3.5.1（目前仅有工程默认模板测试，已迁移为 Kotlin） |
 | 数据来源 | 本地 Room 数据库；当前未接入网络新闻源 |
 
-说明：业务代码使用 Java 编写，界面使用 XML 布局，未使用 Kotlin 或 Jetpack Compose；当前也未引入网络请求库或依赖注入框架。
+说明：业务代码使用 Kotlin 编写，界面使用 XML 布局，未使用 Jetpack Compose；Room 注解处理使用 KSP。当前也未引入网络请求库或依赖注入框架。
 
 ## 项目架构
 
@@ -73,24 +73,24 @@ NewsApp/
 │       ├── main/
 │       │   ├── AndroidManifest.xml         # 组件注册（LoginActivity 为启动页）
 │       │   ├── java/com/example/newsapp/
-│       │   │   ├── LoginActivity.java
-│       │   │   ├── RegisterActivity.java
-│       │   │   ├── MainActivity.java
-│       │   │   ├── FavoriteActivity.java
+│       │   │   ├── LoginActivity.kt
+│       │   │   ├── RegisterActivity.kt
+│       │   │   ├── MainActivity.kt
+│       │   │   ├── FavoriteActivity.kt
 │       │   │   ├── data/
-│       │   │   │   ├── AppDatabase.java
+│       │   │   │   ├── AppDatabase.kt
 │       │   │   │   ├── dao/
-│       │   │   │   │   ├── UserDao.java
-│       │   │   │   │   └── FavoriteDao.java
+│       │   │   │   │   ├── UserDao.kt
+│       │   │   │   │   └── FavoriteDao.kt
 │       │   │   │   ├── entity/
-│       │   │   │   │   ├── User.java
-│       │   │   │   │   └── Favorite.java
+│       │   │   │   │   ├── User.kt
+│       │   │   │   │   └── Favorite.kt
 │       │   │   │   └── repository/
-│       │   │   │       ├── UserRepository.java
-│       │   │   │       └── FavoriteRepository.java
+│       │   │   │       ├── UserRepository.kt
+│       │   │   │       └── FavoriteRepository.kt
 │       │   │   └── viewmodel/
-│       │   │       ├── UserViewModel.java
-│       │   │       └── FavoriteViewModel.java
+│       │   │       ├── UserViewModel.kt
+│       │   │       └── FavoriteViewModel.kt
 │       │   └── res/
 │       │       ├── layout/                 # activity_login / register / main / favorite
 │       │       ├── values/                 # 颜色、字符串、主题
@@ -110,7 +110,7 @@ NewsApp/
 └── .gitignore
 ```
 
-以上为当前仓库的主要文件；`News` 相关的实体、DAO、Repository、ViewModel 及新闻页面尚未提交。
+以上为当前仓库的主要文件；Kotlin 源文件仍位于现有的 `app/src/main/java` 目录下，迁移没有调整源代码目录结构。当前 A 模块业务代码及默认测试均为 Kotlin；`News` 相关的实体、DAO、Repository、ViewModel 及新闻页面尚未提交。
 
 ## 团队分工
 
@@ -138,7 +138,7 @@ NewsApp/
 ### 环境要求
 
 - Android Studio：需支持 Android Gradle Plugin 9.3.0。
-- JDK：使用与 Gradle 9.5.0 / AGP 9.3.0 匹配的版本，建议直接使用 Android Studio 自带的 JDK（17 及以上）。
+- JDK：工程通过 `gradle-daemon-jvm.properties` 指定 Gradle 工具链 25，建议直接使用 Android Studio 自带的 JDK 25；AGP 9.3.0 的最低要求为 JDK 17。
 - Android SDK Platform 37（对应 `compileSdk 37`）。
 - 模拟器或真机：Android 7.0（API 24）及以上。
 
@@ -172,6 +172,7 @@ gradlew.bat assembleDebug
 | 模块 | 内容 | 当前状态 |
 | --- | --- | --- |
 | 项目基础 | Gradle 工程、`AndroidManifest.xml`、基础资源 | ✅ 已完成 |
+| Kotlin 迁移 | A 模块业务代码与默认测试由 Java 迁移为 Kotlin，Room 切换为 KSP | ✅ 已完成 |
 | 数据库 | Room `AppDatabase`（当前包含 `users`、`favorites` 表） | ✅ 已完成 |
 | 用户模块 | `User` Entity / DAO、`UserRepository`、`UserViewModel` | ✅ 已完成 |
 | 用户模块 | 注册、登录页面 | ✅ 已实现基础流程 |
@@ -183,7 +184,7 @@ gradlew.bat assembleDebug
 | 新闻模块 | 新闻搜索、新闻分类筛选 | 📋 计划中 |
 | 新闻模块 | 本地新闻 CRUD | 📋 计划中 |
 | 个人中心 | 个人中心页面 | 📋 计划中 |
-| 测试 | 单元测试与界面测试 | 🚧 当前仅有工程默认模板测试 |
+| 测试 | 单元测试与界面测试 | 🚧 当前仅有工程默认模板测试（已迁移为 Kotlin） |
 
 ## 后续开发计划
 

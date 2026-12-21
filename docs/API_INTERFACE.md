@@ -5,16 +5,16 @@
 ## 1. 文档说明
 
 - **适用仓库**：[duolaimi-eiei/NewsApp](https://github.com/duolaimi-eiei/NewsApp)
-- **文档依据**：`main` 分支当前代码（代码截至提交 `34c619e`）以及 [README.md](../README.md)。B 的 News 模块尚未提交到仓库。
+- **文档依据**：`refactor/kotlin-migration` 分支当前代码（基于 `main` 提交 `1ac1cbb`，A 模块已完成 Kotlin 迁移）以及 [README.md](../README.md)。B 的 News 模块尚未提交到仓库。
 - **状态标记**：
 
   | 标记 | 含义 |
   | --- | --- |
-  | ✅ 已有接口 | 代码已在 `main` 中，方法签名和行为可直接从当前源码核对 |
+  | ✅ 已有接口 | 代码已在当前仓库分支中，方法签名和行为可直接从当前源码核对 |
   | 🧩 建议接口 | **尚未实现**，仅为双方约定建议；需确认并由 A 实现、合并后才能调用 |
   | ⚠️ 现有实现限制 | 代码已存在，但当前行为不完整，不能直接按理想方式使用 |
 
-- **语言现状（重要）**：⚠️ 当前仓库 A 部分代码为 **Java 11**，仓库内没有任何 `.kt` 文件，Gradle 构建脚本中也未启用 Kotlin 插件。这与任务背景中“Kotlin 项目”的描述不一致。本文的“已有接口”一律以现有 Java 源码为准；B 若使用 Kotlin，调用方式见[第 8 节](#8-kotlin-调用说明待确认)。是否需要将 A 部分迁移到 Kotlin，需双方另行确认。
+- **语言现状**：A 部分已全部从 Java 11 迁移为 Kotlin。当前使用 **AGP 9.3.0 内置 Kotlin**（KGP 2.2.10，JVM target 11），Room 2.6.1 使用 **KSP 2.3.16** 处理注解；业务与测试源文件均为 `.kt`，仓库中已没有 Java 业务源文件。本文的“已有接口”均以当前 Kotlin 源码为准，Kotlin 调用约定见[第 8 节](#8-kotlin-调用约定)。
 - **调用原则**：
   - B 只通过 A 提供的 ViewModel 公共方法和 `LiveData` 交互，不直接创建 `UserRepository`、`FavoriteRepository`，也不直接使用 DAO 或修改 A 的数据库代码。
   - 所有异步结果通过主线程的 `LiveData` 回调返回；B 不应该在主线程直接访问数据库。
@@ -48,25 +48,25 @@
 
 | 文件/目录 | 归属 | 约定 |
 | --- | --- | --- |
-| `data/entity/User.java`、`Favorite.java` | A | B 只读；字段或表结构变更由 A 负责并通知 B |
-| `data/dao/UserDao.java`、`FavoriteDao.java` | A | B 不直接调用 DAO |
-| `data/repository/UserRepository.java`、`FavoriteRepository.java` | A | A 模块内部实现；B 通过 ViewModel 调用 |
-| `viewmodel/UserViewModel.java`、`FavoriteViewModel.java` | A | 对外契约；接口变更需双方确认并同步本文档 |
+| `data/entity/User.kt`、`Favorite.kt` | A | B 只读；字段或表结构变更由 A 负责并通知 B |
+| `data/dao/UserDao.kt`、`FavoriteDao.kt` | A | B 不直接调用 DAO |
+| `data/repository/UserRepository.kt`、`FavoriteRepository.kt` | A | A 模块内部实现；B 通过 ViewModel 调用 |
+| `viewmodel/UserViewModel.kt`、`FavoriteViewModel.kt` | A | 对外契约；接口变更需双方确认并同步本文档 |
 | `LoginActivity`、`RegisterActivity`、`FavoriteActivity` 及对应布局 | A | B 不修改；需要调整时向 A 提 Issue 或 PR |
-| `data/entity/News.java`、`dao/NewsDao.java`、`repository/NewsRepository.java`、`viewmodel/NewsViewModel.java` | B | A 只读；完成后由 A 接入 `AppDatabase` |
+| `data/entity/News.kt`、`dao/NewsDao.kt`、`repository/NewsRepository.kt`、`viewmodel/NewsViewModel.kt` | B | A 只读；News 模块同样使用 Kotlin，完成后由 A 接入 `AppDatabase` |
 | 新闻列表、新闻详情、个人中心页面及 Adapter、布局、资源 | B | 建议资源名使用 `news_`、`profile_` 等前缀；A 不修改 |
-| `data/AppDatabase.java` | A 维护，B 参与 | **唯一写入者为 A**；B 新增 News 实体/DAO 时向 A 提交需求；不得双方同时修改 |
+| `data/AppDatabase.kt` | A 维护，B 参与 | **唯一写入者为 A**；B 新增 News 实体/DAO 时向 A 提交需求；不得双方同时修改 |
 | `AndroidManifest.xml` | A 统筹，B 提出 | B 提供新 Activity 的类名、`exported`、`launchMode` 等需求，由 A 统一合并 |
-| `build.gradle`、`app/build.gradle`、`gradle/libs.versions.toml`、`settings.gradle`、`gradle.properties`、Gradle Wrapper | A 统筹，B 提出 | 新增依赖、Kotlin 插件、SDK 配置等由 A 统一提交，避免冲突 |
+| `build.gradle`、`app/build.gradle`、`gradle/libs.versions.toml`、`settings.gradle`、`gradle.properties`、Gradle Wrapper | A 统筹，B 提出 | 新增依赖、KSP/Kotlin 编译选项、SDK 配置等由 A 统一提交，避免冲突 |
 | `res/values/strings.xml`、`colors.xml`、`themes.xml`、`values-night/themes.xml` | 双方共同维护 | 只做增量修改，资源名加模块前缀；合并由 A 负责 |
-| `MainActivity.java`、`res/layout/activity_main.xml` | 共享入口，当前由 A 占位 | 目前仅提供进入「我的收藏」的入口；新闻列表、个人中心入口方案需双方确认后再改 |
+| `MainActivity.kt`、`res/layout/activity_main.xml` | 共享入口，当前由 A 占位 | 目前仅提供进入「我的收藏」的入口；新闻列表、个人中心入口方案需双方确认后再改 |
 | `README.md`、`docs/**` | 双方共同维护 | 修改前先同步；本文档是接口契约，签名变化需 A、B 确认后更新 |
 | `.gitignore`、`gradlew*`、`gradle/wrapper/*` | A | 保持工程配置稳定，B 不单独修改 |
 
-**特别提醒：`AppDatabase.java` 是冲突高发文件。** 当前 `@Database` 只包含 `User`、`Favorite`，版本为 1。B 新增 `News` 实体后，必须由 A 统一完成以下变更（见[第 9 节](#9-待确认问题)）：
+**特别提醒：`AppDatabase.kt` 是冲突高发文件。** 当前 `@Database` 只包含 `User`、`Favorite`，版本为 1。B 新增 `News` 实体后，必须由 A 统一完成以下变更（见[第 9 节](#9-待确认问题)）：
 
-1. 将 `News.class` 加入 `entities`。
-2. 增加 `public abstract NewsDao newsDao();`。
+1. 将 `News::class` 加入 `entities`。
+2. 增加 `abstract fun newsDao(): NewsDao`。
 3. 提升数据库版本，并确定迁移策略（`Migration` 还是开发阶段的其他方案）。
 4. 视需要增加唯一索引、外键等约束。
 
@@ -74,7 +74,7 @@
 
 - 不直接向 `main` 提交。功能分支建议使用 `feature/a-*`、`feature/b-*`，文档分支使用 `docs/*`。
 - 一个分支只做一件事，一个 PR 尽量只包含一个模块的改动；跨模块联调（例如同时改 `AppDatabase` 和 News 实体）需提前说明。
-- 涉及共享文件（`AppDatabase.java`、`AndroidManifest.xml`、Gradle、公共资源）时，先同步再修改，由 A 统一合并；不要双方同时修改同一个文件。
+- 涉及共享文件（`AppDatabase.kt`、`AndroidManifest.xml`、Gradle、公共资源）时，先同步再修改，由 A 统一合并；不要双方同时修改同一个文件。
 - 合并前先与最新 `main` 对齐（rebase 或 merge），不要强推 `main`，不要提交 `build/`、`.gradle/`、`local.properties` 等本地文件。
 - 接口签名一旦变更，先更新本文档，再改代码；未确认的接口不得按“已有接口”调用。
 
@@ -84,10 +84,10 @@
 
 | 实体 | 表名 | 字段 | 说明 |
 | --- | --- | --- | --- |
-| `User` | `users` | `id: int`（主键，自增）、`username: String`、`password: String` | 当前没有昵称、头像、邮箱等字段；没有 `@Index` 唯一约束；密码当前为明文存储 |
-| `Favorite` | `favorites` | `id: int`（主键，自增）、`userId: int`、`newsId: String` | 收藏记录；`newsId` 为字符串；没有唯一索引、没有外键 |
+| `User` | `users` | `id: Int`（主键，自增）、`username: String?`、`password: String?` | 当前没有昵称、头像、邮箱等字段；没有 `@Index` 唯一约束；密码当前为明文存储 |
+| `Favorite` | `favorites` | `id: Int`（主键，自增）、`userId: Int`、`newsId: String?` | 收藏记录；`newsId` 为可空字符串；没有唯一索引、没有外键 |
 
-上述字段与当前 `data/entity/User.java`、`data/entity/Favorite.java` 一致。B **不要**基于这两个实体擅自增加字段；需要扩展时应先与 A 确认并同步迁移。
+上述字段与当前 `data/entity/User.kt`、`data/entity/Favorite.kt` 一致，并使用 `@JvmField` 保留原有的 public 字段访问方式。B **不要**基于这两个实体擅自增加字段；需要扩展时应先与 A 确认并同步迁移。为保证 Room schema 不变，`username`、`password`、`newsId` 在 Kotlin 中按可空类型保留，数据库层的可空性等价于迁移前的生成结果。
 
 ### 3.2 News（B 负责，当前不存在）
 
@@ -101,7 +101,7 @@
 ### 3.3 User、Favorite、News 的关系
 
 ```text
-User (id: int)                 Favorite (id: int)                News (id: 建议 String，当前未实现)
+User (id: Int)                 Favorite (id: Int)                News (id: 建议 String，当前未实现)
     1  ─────────── N   userId ────────     N  ─────────── 1
 ```
 
@@ -124,14 +124,14 @@ User (id: int)                 Favorite (id: int)                News (id: 建�
 
 | 序号 | 功能 | 接口 | 状态 | 说明 |
 | --- | --- | --- | --- | --- |
-| 1 | 登录 | `UserViewModel.login(String, String)` + `loginResult` | ✅ 已有 | 异步，结果在 `loginResult` |
-| 2 | 注册 | `UserViewModel.register(String, String)` + `registerResult` | ✅ 已有 | 异步，结果在 `registerResult` |
-| 3 | 设置当前用户 | `UserViewModel.setCurrentUser(User)` | ✅ 已有 | 登录成功后由 A 的登录页调用；B 通常不需要调用 |
+| 1 | 登录 | `UserViewModel.login(username: String, password: String)` + `loginResult` | ✅ 已有 | 异步，结果在 `loginResult` |
+| 2 | 注册 | `UserViewModel.register(username: String, password: String)` + `registerResult` | ✅ 已有 | 异步，结果在 `registerResult` |
+| 3 | 设置当前用户 | `UserViewModel.setCurrentUser(user: User?)` | ✅ 已有 | 登录成功后由 A 的登录页调用；B 通常不需要调用 |
 | 4 | 获取当前用户 | `UserViewModel.getCurrentUser()` + `currentUser` | ✅ 已有 / ⚠️ 跨页面不可用 | 仅当前 ViewModel 实例内有效，见 5.3、5.5 |
 | 5 | 退出登录 | `UserViewModel.logout()` | 🧩 建议接口 | **尚未实现**，见 5.4 |
-| 6 | 添加 / 取消收藏 | `FavoriteViewModel.toggleFavorite(int, String)` + `toggleResult` | ✅ 已有 | 当前添加与取消共用切换接口，见 6.1 |
-| 7 | 查询收藏列表 | `FavoriteViewModel.getFavorites(int)` + `favoritesList` | ✅ 已有 | 只返回收藏记录，不包含 News 内容，见 6.2 |
-| 8 | 判断是否已收藏 | `FavoriteViewModel.checkFavorite(int, String)` + `favoriteStatus` | 🧩 建议接口 | ViewModel 层**尚未提供**；DAO 层已有 `isFavorited`，见 6.3 |
+| 6 | 添加 / 取消收藏 | `FavoriteViewModel.toggleFavorite(userId: Int, newsId: String)` + `toggleResult` | ✅ 已有 | 当前添加与取消共用切换接口，见 6.1 |
+| 7 | 查询收藏列表 | `FavoriteViewModel.getFavorites(userId: Int)` + `favoritesList` | ✅ 已有 | 只返回收藏记录，不包含 News 内容，见 6.2 |
+| 8 | 判断是否已收藏 | `FavoriteViewModel.checkFavorite(userId: Int, newsId: String)` + `favoriteStatus` | 🧩 建议接口 | ViewModel 层**尚未提供**；DAO 层已有 `isFavorited`，见 6.3 |
 | 9 | 当前用户跨页面共享 | 保持现有 `UserViewModel` 接口不变，内部共享会话 | 🧩 建议改造 | **尚未实现**，见 5.5 |
 
 ### 4.2 A 模块内部实现（仅供参考，B 不直接调用）
@@ -152,9 +152,11 @@ User (id: int)                 Favorite (id: int)                News (id: 建�
 
 **签名**
 
-```java
-public void login(String username, String password)
-public MutableLiveData<User> loginResult
+```kotlin
+fun login(username: String, password: String)
+
+@JvmField
+var loginResult: MutableLiveData<User?>
 ```
 
 **参数**
@@ -166,8 +168,8 @@ public MutableLiveData<User> loginResult
 
 **返回 / 结果**
 
-- 方法返回类型：`void`。
-- 异步结果：观察 `loginResult`（`MutableLiveData<User>`）。
+- 方法返回类型：`Unit`。
+- 异步结果：观察 `loginResult`（`MutableLiveData<User?>`）。
   - 成功：`User` 非空。
   - 失败：`User` 为 `null`（用户名或密码不匹配）。
 
@@ -175,22 +177,22 @@ public MutableLiveData<User> loginResult
 
 **调用示例**
 
-```java
-UserViewModel userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
+```kotlin
+val userViewModel = ViewModelProvider(this).get(UserViewModel::class.java)
 
-userViewModel.loginResult.observe(this, user -> {
+userViewModel.loginResult.observe(this) { user ->
     if (user != null) {
         // 登录成功：保存当前用户，并按 A 的登录流程跳转
-        userViewModel.setCurrentUser(user);
-        startActivity(new Intent(this, MainActivity.class));
-        finish();
+        userViewModel.setCurrentUser(user)
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
     } else {
         // 登录失败
-        Toast.makeText(this, "用户名或密码错误", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "用户名或密码错误", Toast.LENGTH_SHORT).show()
     }
-});
+}
 
-userViewModel.login(username, password);
+userViewModel.login(username, password)
 ```
 
 **注意**
@@ -207,9 +209,11 @@ userViewModel.login(username, password);
 
 **签名**
 
-```java
-public void register(String username, String password)
-public MutableLiveData<Boolean> registerResult
+```kotlin
+fun register(username: String, password: String)
+
+@JvmField
+var registerResult: MutableLiveData<Boolean>
 ```
 
 **参数**
@@ -221,7 +225,7 @@ public MutableLiveData<Boolean> registerResult
 
 **返回 / 结果**
 
-- 方法返回类型：`void`。
+- 方法返回类型：`Unit`。
 - 异步结果：观察 `registerResult`（`MutableLiveData<Boolean>`）。
   - `true`：注册成功。
   - `false`：用户名已存在。
@@ -231,19 +235,19 @@ public MutableLiveData<Boolean> registerResult
 
 **调用示例**
 
-```java
-UserViewModel userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
+```kotlin
+val userViewModel = ViewModelProvider(this).get(UserViewModel::class.java)
 
-userViewModel.registerResult.observe(this, success -> {
-    if (Boolean.TRUE.equals(success)) {
-        Toast.makeText(this, "注册成功", Toast.LENGTH_SHORT).show();
-        finish(); // 当前 A 的注册页在成功后返回登录页
+userViewModel.registerResult.observe(this) { success ->
+    if (success == true) {
+        Toast.makeText(this, "注册成功", Toast.LENGTH_SHORT).show()
+        finish() // 当前 A 的注册页在成功后返回登录页
     } else {
-        Toast.makeText(this, "注册失败：用户名已存在", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "注册失败：用户名已存在", Toast.LENGTH_SHORT).show()
     }
-});
+}
 
-userViewModel.register(username, password);
+userViewModel.register(username, password)
 ```
 
 **注意**
@@ -260,49 +264,51 @@ userViewModel.register(username, password);
 
 **签名**
 
-```java
-public MutableLiveData<User> currentUser
-public User getCurrentUser()
-public void setCurrentUser(User user)
+```kotlin
+@JvmField
+var currentUser: MutableLiveData<User?>
+
+fun getCurrentUser(): User?
+fun setCurrentUser(user: User?)
 ```
 
 **返回 / 结果**
 
 | 接口 | 返回类型 | 说明 |
 | --- | --- | --- |
-| `getCurrentUser()` | `User`，可能为 `null` | 同步读取当前 ViewModel 实例中的当前用户 |
-| `currentUser` | `MutableLiveData<User>` | 可观察当前用户变化；初始值未设置，可能为 `null` |
-| `setCurrentUser(User user)` | `void` | 写入当前用户；当前仅供 A 的登录流程调用 |
+| `getCurrentUser()` | `User?` | 同步读取当前 ViewModel 实例中的当前用户，可能为 `null` |
+| `currentUser` | `MutableLiveData<User?>` | 可观察当前用户变化；初始值未设置，可能为 `null` |
+| `setCurrentUser(user: User?)` | `Unit` | 写入当前用户；当前仅供 A 的登录流程调用 |
 
 **功能说明**：登录成功后，`LoginActivity` 在同一个 `UserViewModel` 实例中调用 `setCurrentUser(user)`。`FavoriteActivity` 中可以看到预期用法：获取 `UserViewModel`，若 `getCurrentUser()` 非空则取 `user.id`，否则当前代码会退回使用 `userId = 1` 进行测试。
 
 **当前限制（重要）**
 
-- `UserViewModel` 通过 `new ViewModelProvider(this).get(UserViewModel.class)` 获取，作用域是**当前 Activity**。每个 Activity 会得到不同的 `UserViewModel` 实例。
+- `UserViewModel` 通过 `ViewModelProvider(this).get(UserViewModel::class.java)` 获取，作用域是**当前 Activity**。每个 Activity 会得到不同的 `UserViewModel` 实例。
 - `LoginActivity` 在 `finish()` 之后，其 ViewModel 随之销毁；`MainActivity`、`NewsDetailActivity`、个人中心等新页面再获取 `UserViewModel` 时，`getCurrentUser()` 会得到 `null`。
 - 当前代码中的 `FavoriteActivity` 已经体现了这个问题（拿不到当前用户时默认使用 `userId = 1`）。**这个兜底只用于演示，不能作为 B 模块的实现依据。**
 - 当前没有把当前用户持久化到 `SharedPreferences`、数据库或应用级单例；应用重启也会丢失登录状态。
 
 **调用示例（仅限同一 ViewModel 实例内）**
 
-```java
-UserViewModel userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
+```kotlin
+val userViewModel = ViewModelProvider(this).get(UserViewModel::class.java)
 
-userViewModel.currentUser.observe(this, user -> {
+userViewModel.currentUser.observe(this) { user ->
     if (user == null) {
         // 未登录或已退出
-        return;
+        return@observe
     }
     // 仅使用展示所需的字段，不要展示 password
-    textUsername.setText(user.username);
-});
+    textUsername.setText(user.username)
+}
 
-User currentUser = userViewModel.getCurrentUser(); // 可能为 null，必须判空
+val currentUser = userViewModel.getCurrentUser() // 可能为 null，必须判空
 if (currentUser == null) {
     // 跳转登录页
-    return;
+    return
 }
-int currentUserId = currentUser.id;
+val currentUserId = currentUser.id
 ```
 
 **给 B 的约定**
@@ -319,13 +325,13 @@ int currentUserId = currentUser.id;
 
 **建议签名**
 
-```java
-public void logout()
+```kotlin
+fun logout()
 ```
 
 **参数**：无。
 
-**返回 / 结果**：方法返回 `void`；执行后当前用户应被清空，`currentUser` 变为 `null`，已打开的页面通过 `currentUser` 的观察者收到空值。若后续加入登录持久化，还应同时清除本地保存的登录状态。
+**返回 / 结果**：方法返回 `Unit`；执行后当前用户应被清空，`currentUser` 变为 `null`，已打开的页面通过 `currentUser` 的观察者收到空值。若后续加入登录持久化，还应同时清除本地保存的登录状态。
 
 **功能说明（建议语义）**
 
@@ -336,13 +342,13 @@ public void logout()
 
 **调用示例（A 实现后才可编译、使用）**
 
-```java
+```kotlin
 // 🧩 建议接口：当前仓库尚未实现
-userViewModel.logout();
+userViewModel.logout()
 
-Intent intent = new Intent(this, LoginActivity.class);
-intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-startActivity(intent);
+val intent = Intent(this, LoginActivity::class.java)
+intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+startActivity(intent)
 ```
 
 ### 5.5 跨页面共享当前用户（建议改造，尚未实现）
@@ -373,21 +379,23 @@ startActivity(intent);
 
 **签名**
 
-```java
-public void toggleFavorite(int userId, String newsId)
-public MutableLiveData<Boolean> toggleResult
+```kotlin
+fun toggleFavorite(userId: Int, newsId: String)
+
+@JvmField
+var toggleResult: MutableLiveData<Boolean>
 ```
 
 **参数**
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `userId` | `int` | 是 | 当前登录用户的 `User.id` |
+| `userId` | `Int` | 是 | 当前登录用户的 `User.id` |
 | `newsId` | `String` | 是 | 新闻标识，必须与 News 的标识一致，并存入 `Favorite.newsId` |
 
 **返回 / 结果**
 
-- 方法返回类型：`void`。
+- 方法返回类型：`Unit`。
 - 异步结果：观察 `toggleResult`（`MutableLiveData<Boolean>`）。
   - `true`：本次操作后**已收藏**（新增成功）。
   - `false`：本次操作后**已取消收藏**（删除成功）。
@@ -405,28 +413,28 @@ public MutableLiveData<Boolean> toggleResult
 - **添加收藏**：在未收藏状态下调用 `toggleFavorite(userId, newsId)`，结果应为 `true`。
 - **取消收藏**：在已收藏状态下调用同一个方法，结果应为 `false`。
 - 由于接口会自行判断当前状态，重复调用会在“已收藏 / 未收藏”之间切换；调用方必须先保证按钮显示的状态与数据库一致，否则会出现“点一次添加、再点一次取消”的预期行为被错误理解。
-- 当前没有幂等的 `addFavorite(int userId, String newsId)` 或 `removeFavorite(int userId, String newsId)`；如需这类接口，需另行确认（见[第 9 节](#9-待确认问题)）。
+- 当前没有幂等的 `addFavorite(userId: Int, newsId: String)` 或 `removeFavorite(userId: Int, newsId: String)`；如需这类接口，需另行确认（见[第 9 节](#9-待确认问题)）。
 
 **调用示例**
 
-```java
-FavoriteViewModel favoriteViewModel = new ViewModelProvider(this).get(FavoriteViewModel.class);
+```kotlin
+val favoriteViewModel = ViewModelProvider(this).get(FavoriteViewModel::class.java)
 
-favoriteViewModel.toggleResult.observe(this, isFavorited -> {
+favoriteViewModel.toggleResult.observe(this) { isFavorited ->
     if (isFavorited == null) {
-        return;
+        return@observe
     }
     if (isFavorited) {
         // 已添加收藏
-        Toast.makeText(this, "已收藏", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "已收藏", Toast.LENGTH_SHORT).show()
     } else {
         // 已取消收藏
-        Toast.makeText(this, "已取消收藏", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "已取消收藏", Toast.LENGTH_SHORT).show()
     }
-});
+}
 
 // 添加或取消收藏都调用同一个方法
-favoriteViewModel.toggleFavorite(currentUserId, newsId);
+favoriteViewModel.toggleFavorite(currentUserId, newsId)
 ```
 
 **注意**
@@ -443,20 +451,22 @@ favoriteViewModel.toggleFavorite(currentUserId, newsId);
 
 **签名**
 
-```java
-public void getFavorites(int userId)
-public MutableLiveData<List<Favorite>> favoritesList
+```kotlin
+fun getFavorites(userId: Int)
+
+@JvmField
+var favoritesList: MutableLiveData<List<Favorite>>
 ```
 
 **参数**
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `userId` | `int` | 是 | 要查询收藏的用户 ID，通常为当前登录用户的 `id` |
+| `userId` | `Int` | 是 | 要查询收藏的用户 ID，通常为当前登录用户的 `id` |
 
 **返回 / 结果**
 
-- 方法返回类型：`void`。
+- 方法返回类型：`Unit`。
 - 异步结果：观察 `favoritesList`（`MutableLiveData<List<Favorite>>`）。
   - 查询完成后得到 `List<Favorite>`，可能为空列表。
   - 列表中的每个元素只有 `id`、`userId`、`newsId`，**不包含新闻标题、正文、分类等 News 信息**。
@@ -466,20 +476,20 @@ public MutableLiveData<List<Favorite>> favoritesList
 
 **调用示例**
 
-```java
-FavoriteViewModel favoriteViewModel = new ViewModelProvider(this).get(FavoriteViewModel.class);
+```kotlin
+val favoriteViewModel = ViewModelProvider(this).get(FavoriteViewModel::class.java)
 
-favoriteViewModel.favoritesList.observe(this, favorites -> {
+favoriteViewModel.favoritesList.observe(this) { favorites ->
     if (favorites == null || favorites.isEmpty()) {
         // 暂无收藏
-        return;
+        return@observe
     }
-    for (Favorite favorite : favorites) {
-        String newsId = favorite.newsId; // 再用 newsId 查询 B 的 News 数据
+    for (favorite in favorites) {
+        val newsId = favorite.newsId // 再用 newsId 查询 B 的 News 数据
     }
-});
+}
 
-favoriteViewModel.getFavorites(currentUserId);
+favoriteViewModel.getFavorites(currentUserId)
 ```
 
 **注意**
@@ -492,27 +502,29 @@ favoriteViewModel.getFavorites(currentUserId);
 
 **状态**：🧩 建议接口
 
-**现状说明**：`FavoriteDao.isFavorited(int userId, String newsId)` 已经存在并返回 `boolean`，但 `FavoriteRepository` 和 `FavoriteViewModel` **没有把它暴露为公共接口**。B 不应绕过 ViewModel 直接使用 DAO；因此需要在 A 的 ViewModel 中补充下列建议接口，供新闻详情页初始化收藏按钮状态。
+**现状说明**：`FavoriteDao.isFavorited(userId: Int, newsId: String?): Boolean` 已经存在，但 `FavoriteRepository` 和 `FavoriteViewModel` **没有把它暴露为公共接口**。B 不应绕过 ViewModel 直接使用 DAO；因此需要在 A 的 ViewModel 中补充下列建议接口，供新闻详情页初始化收藏按钮状态。
 
 **建议所在类**：`com.example.newsapp.viewmodel.FavoriteViewModel`
 
 **建议签名**
 
-```java
-public void checkFavorite(int userId, String newsId)
-public MutableLiveData<Boolean> favoriteStatus
+```kotlin
+fun checkFavorite(userId: Int, newsId: String)
+
+@JvmField
+var favoriteStatus: MutableLiveData<Boolean>
 ```
 
 **参数**
 
 | 参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `userId` | `int` | 是 | 当前登录用户 ID |
+| `userId` | `Int` | 是 | 当前登录用户 ID |
 | `newsId` | `String` | 是 | 新闻标识，与 `Favorite.newsId` 一致 |
 
 **返回 / 结果**
 
-- 方法返回类型：`void`。
+- 方法返回类型：`Unit`。
 - 异步结果：观察 `favoriteStatus`（`MutableLiveData<Boolean>`）。
   - `true`：当前用户已收藏该新闻。
   - `false`：当前用户未收藏该新闻。
@@ -522,16 +534,16 @@ public MutableLiveData<Boolean> favoriteStatus
 
 **调用示例（A 实现后才可编译、使用）**
 
-```java
+```kotlin
 // 🧩 建议接口：当前仓库尚未实现
-favoriteViewModel.favoriteStatus.observe(this, isFavorited -> {
+favoriteViewModel.favoriteStatus.observe(this) { isFavorited ->
     if (isFavorited != null) {
-        updateFavoriteButton(isFavorited);
+        updateFavoriteButton(isFavorited)
     }
-});
+}
 
 // 进入详情页时查询一次，用于初始化收藏按钮
-favoriteViewModel.checkFavorite(currentUserId, newsId);
+favoriteViewModel.checkFavorite(currentUserId, newsId)
 ```
 
 **待确认**
@@ -560,40 +572,41 @@ favoriteViewModel.checkFavorite(currentUserId, newsId);
 
 **目标调用示例（A 完成 5.5 和 6.3 后可用）**
 
-```java
+```kotlin
 // ⚠️ 跨页面获取当前用户：依赖 A 完成 5.5 的共享会话改造
-UserViewModel userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
-User currentUser = userViewModel.getCurrentUser();
+val userViewModel = ViewModelProvider(this).get(UserViewModel::class.java)
+val currentUser = userViewModel.getCurrentUser()
 if (currentUser == null) {
-    startActivity(new Intent(this, LoginActivity.class));
-    finish();
-    return;
+    startActivity(Intent(this, LoginActivity::class.java))
+    finish()
+    return
 }
 
-final int currentUserId = currentUser.id;
-final String newsId = "..."; // 来自 B 的新闻数据；必须为 String，并与 Favorite.newsId 一致
+val currentUserId = currentUser.id
+val newsId = "..." // 来自 B 的新闻数据；必须为 String，并与 Favorite.newsId 一致
 
-FavoriteViewModel favoriteViewModel = new ViewModelProvider(this).get(FavoriteViewModel.class);
+val favoriteViewModel = ViewModelProvider(this).get(FavoriteViewModel::class.java)
 
 // 🧩 建议接口：初始化收藏按钮状态（A 实现后可用）
-favoriteViewModel.favoriteStatus.observe(this, isFavorited -> {
+favoriteViewModel.favoriteStatus.observe(this) { isFavorited ->
     if (isFavorited != null) {
-        updateFavoriteButton(isFavorited);
+        updateFavoriteButton(isFavorited)
     }
-});
-favoriteViewModel.checkFavorite(currentUserId, newsId);
+}
+favoriteViewModel.checkFavorite(currentUserId, newsId)
 
 // ✅ 已有接口：点击按钮切换收藏，并接收最终状态
-favoriteViewModel.toggleResult.observe(this, isFavorited -> {
+favoriteViewModel.toggleResult.observe(this) { isFavorited ->
     if (isFavorited == null) {
-        return;
+        return@observe
     }
-    updateFavoriteButton(isFavorited);
-});
+    updateFavoriteButton(isFavorited)
+}
 
-Button btnFavorite = findViewById(R.id.btn_favorite); // B 自己的按钮 ID
-btnFavorite.setOnClickListener(v ->
-        favoriteViewModel.toggleFavorite(currentUserId, newsId));
+val btnFavorite = findViewById<Button>(R.id.btn_favorite) // B 自己的按钮 ID
+btnFavorite.setOnClickListener {
+    favoriteViewModel.toggleFavorite(currentUserId, newsId)
+}
 ```
 
 > 示例中的 `updateFavoriteButton(...)`、`btn_favorite` 是 B 侧页面的示意，不属于 A 的接口。
@@ -618,32 +631,32 @@ btnFavorite.setOnClickListener(v ->
 
 **目标调用示例（依赖 5.5 和 5.4 完成）**
 
-```java
-UserViewModel userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
+```kotlin
+val userViewModel = ViewModelProvider(this).get(UserViewModel::class.java)
 
-userViewModel.currentUser.observe(this, user -> {
+userViewModel.currentUser.observe(this) { user ->
     if (user == null) {
         // 未登录或已退出
-        return;
+        return@observe
     }
-    textUsername.setText(user.username); // B 的个人中心控件
+    textUsername.setText(user.username) // B 的个人中心控件
     // 当前 User 仅有 id、username、password，没有昵称/头像字段
-});
+}
 
-User currentUser = userViewModel.getCurrentUser();
+val currentUser = userViewModel.getCurrentUser()
 if (currentUser == null) {
-    startActivity(new Intent(this, LoginActivity.class));
-    finish();
-    return;
+    startActivity(Intent(this, LoginActivity::class.java))
+    finish()
+    return
 }
 
 // 🧩 建议接口：退出登录（A 实现后可用）
-btnLogout.setOnClickListener(v -> {
-    userViewModel.logout();
-    Intent intent = new Intent(this, LoginActivity.class);
-    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-    startActivity(intent);
-});
+btnLogout.setOnClickListener {
+    userViewModel.logout()
+    val intent = Intent(this, LoginActivity::class.java)
+    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+    startActivity(intent)
+}
 ```
 
 **说明**
@@ -664,20 +677,18 @@ btnLogout.setOnClickListener(v -> {
 
 在方案确定前，B 不要修改 `FavoriteActivity`，也不要在 A 的 DAO 中直接写与 News 关联的查询。
 
-## 8. Kotlin 调用说明（待确认）
+## 8. Kotlin 调用约定
 
 **当前状态**
 
-- 仓库中不存在 Kotlin 源文件，A 模块为 Java 11；`app/build.gradle` 未声明 Kotlin Android 插件，`gradle/libs.versions.toml` 中也没有 Kotlin 插件版本。
-- 如果 B 要用 Kotlin 编写新闻模块，需要先在 Gradle 中启用 Kotlin Android 插件并添加相应依赖。这属于共享构建文件变更，按 2.3、2.4 节由 A 统筹提交。
-- 在 A 模块保持 Java 的情况下，Kotlin 可以直接调用这些 Java 类和 public 字段/方法，无需为 A 模块重写 Kotlin 版本。以下示例仅作为 B 侧 Kotlin 调用的参考，**当前代码尚未配置 Kotlin，不能直接编译**。
+- A 模块已全部迁移为 Kotlin；当前使用 **AGP 9.3.0 内置 Kotlin**（KGP 2.2.10，JVM target 11），Room 2.6.1 使用 **KSP 2.3.16** 处理注解。
+- 仓库的 `src/main/java`、`src/test/java`、`src/androidTest/java` 下均不再有 Java 源文件。B 的 News 模块也应直接使用 Kotlin，无需再单独启用 Kotlin 插件或配置 KSP（共享构建配置已由 A 统一完成）。
+- `User`、`Favorite` 的字段使用 `@JvmField` 保留 public 字段访问；`AppDatabase.getDatabase` 通过 `@JvmStatic` 保留 `AppDatabase.getDatabase(context)` 的调用方式。Kotlin 侧可按属性/方法调用，接口语义不变。
 
-**Kotlin 调用参考**
+**Kotlin 调用示例**
 
 ```kotlin
-// 登录（在 A 的登录页或 B 需要调用登录流程时）
 val userViewModel = ViewModelProvider(this).get(UserViewModel::class.java)
-
 userViewModel.loginResult.observe(this) { user ->
     if (user != null) {
         userViewModel.setCurrentUser(user)
@@ -685,7 +696,6 @@ userViewModel.loginResult.observe(this) { user ->
 }
 userViewModel.login(username, password)
 
-// 收藏切换（新闻详情页）
 val favoriteViewModel = ViewModelProvider(this).get(FavoriteViewModel::class.java)
 favoriteViewModel.toggleResult.observe(this) { isFavorited ->
     if (isFavorited != null) {
@@ -695,31 +705,30 @@ favoriteViewModel.toggleResult.observe(this) { isFavorited ->
 favoriteViewModel.toggleFavorite(currentUserId, newsId)
 ```
 
-**Java → Kotlin 的注意点**
+**Kotlin 注意事项**
 
-- Java 的 `User`、`Boolean` 等类型在 Kotlin 中可能表现为平台类型；建议显式按可空类型处理（如 `User?`、`Boolean?`），不要省略判空。
-- `loginResult`、`toggleResult`、`favoritesList` 都是 `MutableLiveData` 公共字段，Kotlin 中可直接访问；B 侧只应观察，不应调用 `setValue()` 修改 A 的状态。
-- `Favorite` 的 `newsId` 是 public 字段，Kotlin 中直接写 `favorite.newsId` 即可。
-- 如果后续 A 模块迁移到 Kotlin，方法签名、空安全和属性访问方式可能变化，必须同步更新本文档和调用方；当前**不能**按 Kotlin 实现来假定 A 的接口。
+- `loginResult`、`currentUser` 的类型是 `MutableLiveData<User?>`；观察者中的 `user` 可能为 `null`，必须判空。`registerResult` 的类型是 `MutableLiveData<Boolean>`，但 LiveData 在设置前也可能为空，建议按 `success == true` 判断。
+- `toggleResult` 为 `MutableLiveData<Boolean>`，观察者参数可能为 `null`；`favoritesList` 为 `MutableLiveData<List<Favorite>>`，列表项 `Favorite.newsId` 在实体中声明为 `String?`。调用收藏接口时仍需传入非空 `newsId: String`。
+- `loginResult`、`toggleResult`、`favoritesList` 在 A 的 Kotlin 实现中通过 `@JvmField` 暴露；B 侧只应观察，不应调用 `setValue()` 修改 A 的状态。
+- 如果后续修改了 A 的公开接口签名，必须同步更新本文档和调用方；当前 B 可以按 Kotlin 源码直接调用这些类。
 
 ## 9. 待确认问题
 
 | 序号 | 待确认问题 | 影响 / 建议 | 需确认方 |
 | --- | --- | --- | --- |
-| 1 | **语言与构建**：任务背景称项目使用 Kotlin，但当前 A 模块为 Java，仓库无 `.kt` 文件和 Kotlin 插件。 | 确认是保持 Java + 允许 B 用 Kotlin（需先加 Kotlin 插件），还是整体迁移 Kotlin；影响 Gradle、A 代码、本文示例。 | A、B |
-| 2 | 当前用户如何跨页面共享：进程级单例、共享 ViewModel，还是持久化到 `SharedPreferences` / `DataStore`？应用重启后是否保持登录？ | 关系到 5.5 的实现和 7.1、7.2 能否使用；建议先实现进程内共享，持久化另议。 | A、B |
-| 3 | 退出登录接口的最终形式：是否采用 `UserViewModel.logout()`；只清内存还是同时清持久化；退出后 `currentUser` 是否置 `null`；跳转由哪个页面负责。 | `logout()` 目前未实现；影响个人中心。 | A、B |
-| 4 | `checkFavorite` 建议接口是否采用 `checkFavorite(int, String)` + `favoriteStatus`，还是使用回调、其他命名？ | 影响新闻详情页初始化收藏按钮；A 实现后 B 才能完整联调。 | A、B |
-| 5 | 是否需要独立的幂等 `addFavorite` / `removeFavorite`？还是保留现在的 `toggleFavorite` 切换模式？ | 当前只有 toggle；多页面并发时重复插入风险需通过唯一索引/接口约束解决。 | A、B |
-| 6 | News 的主键类型与字段：是否采用 `String` 主键以匹配 `Favorite.newsId`；News 具体字段由 B 设计。 | 影响收藏关联、详情页传参和收藏列表解析。 | B 提出，A 确认 |
-| 7 | 收藏列表的新闻内容如何获取：B 提供按 `newsId` 查询 News 的接口，还是 A 写关联查询？`FavoriteActivity` 的 Adapter 由谁完善？ | 当前 A 的收藏页只有 `newsId`，无法展示标题；涉及反向接口和模块边界。 | A、B |
-| 8 | 删除新闻或用户时，收藏记录如何处理？是否增加外键/级联删除，还是手动调用取消收藏？ | 当前无外键、无级联，可能留下孤儿记录。 | A、B |
-| 9 | `AppDatabase` 新增 News 后的版本与迁移策略：版本号如何递增，是否使用 `Migration`，是否允许开发阶段破坏性重建？`exportSchema` 当前为 `false`。 | 由 A 统一修改；迁移处理不当会导致已有用户/收藏数据丢失。 | A（B 提供 News 结构） |
-| 10 | 是否为 `favorites(userId, newsId)` 增加唯一索引？是否为 `users.username` 增加唯一索引？ | 当前两处都没有唯一约束；可防止重复收藏、重复用户名。需版本迁移配合。 | A、B |
-| 11 | 收藏列表是否需要收藏时间字段、是否需要固定排序（按时间倒序等）？ | 当前 `Favorite` 无时间字段，SQL 无 `ORDER BY`，顺序不确定。 | A、B |
-| 12 | 个人中心展示哪些信息？当前 `User` 只有 `id`、`username`、`password`，没有昵称/头像/邮箱。 | 若需展示更多资料，A 需扩展实体和数据库；否则只能展示用户名。 | A、B |
-| 13 | `MainActivity` 与导航入口归属：B 的新闻列表、个人中心是新增 Activity 还是 Fragment；底部导航/入口由谁改？ | 影响 `MainActivity`、`AndroidManifest.xml`、公共资源；当前 `MainActivity` 只是占位。 | A、B |
-| 14 | 登录安全与登录态：密码是否加密存储、是否记住登录态、是否允许重复用户名？ | 当前密码明文、无登录持久化、无唯一索引；影响后续版本和数据迁移。 | A、B |
+| 1 | 当前用户如何跨页面共享：进程级单例、共享 ViewModel，还是持久化到 `SharedPreferences` / `DataStore`？应用重启后是否保持登录？ | 关系到 5.5 的实现和 7.1、7.2 能否使用；建议先实现进程内共享，持久化另议。 | A、B |
+| 2 | 退出登录接口的最终形式：是否采用 `UserViewModel.logout()`；只清内存还是同时清持久化；退出后 `currentUser` 是否置 `null`；跳转由哪个页面负责。 | `logout()` 目前未实现；影响个人中心。 | A、B |
+| 3 | `checkFavorite` 建议接口是否采用 `checkFavorite(userId: Int, newsId: String)` + `favoriteStatus`，还是使用回调、其他命名？ | 影响新闻详情页初始化收藏按钮；A 实现后 B 才能完整联调。 | A、B |
+| 4 | 是否需要独立的幂等 `addFavorite` / `removeFavorite`？还是保留现在的 `toggleFavorite` 切换模式？ | 当前只有 toggle；多页面并发时重复插入风险需通过唯一索引/接口约束解决。 | A、B |
+| 5 | News 的主键类型与字段：是否采用 `String` 主键以匹配 `Favorite.newsId`；News 具体字段由 B 设计。 | 影响收藏关联、详情页传参和收藏列表解析。 | B 提出，A 确认 |
+| 6 | 收藏列表的新闻内容如何获取：B 提供按 `newsId` 查询 News 的接口，还是 A 写关联查询？`FavoriteActivity` 的 Adapter 由谁完善？ | 当前 A 的收藏页只有 `newsId`，无法展示标题；涉及反向接口和模块边界。 | A、B |
+| 7 | 删除新闻或用户时，收藏记录如何处理？是否增加外键/级联删除，还是手动调用取消收藏？ | 当前无外键、无级联，可能留下孤儿记录。 | A、B |
+| 8 | `AppDatabase` 新增 News 后的版本与迁移策略：版本号如何递增，是否使用 `Migration`，是否允许开发阶段破坏性重建？`exportSchema` 当前为 `false`。 | 由 A 统一修改；迁移处理不当会导致已有用户/收藏数据丢失。 | A（B 提供 News 结构） |
+| 9 | 是否为 `favorites(userId, newsId)` 增加唯一索引？是否为 `users.username` 增加唯一索引？ | 当前两处都没有唯一约束；可防止重复收藏、重复用户名。需版本迁移配合。 | A、B |
+| 10 | 收藏列表是否需要收藏时间字段、是否需要固定排序（按时间倒序等）？ | 当前 `Favorite` 无时间字段，SQL 无 `ORDER BY`，顺序不确定。 | A、B |
+| 11 | 个人中心展示哪些信息？当前 `User` 只有 `id`、`username`、`password`，没有昵称/头像/邮箱。 | 若需展示更多资料，A 需扩展实体和数据库；否则只能展示用户名。 | A、B |
+| 12 | `MainActivity` 与导航入口归属：B 的新闻列表、个人中心是新增 Activity 还是 Fragment；底部导航/入口由谁改？ | 影响 `MainActivity`、`AndroidManifest.xml`、公共资源；当前 `MainActivity` 只是占位。 | A、B |
+| 13 | 登录安全与登录态：密码是否加密存储、是否记住登录态、是否允许重复用户名？ | 当前密码明文、无登录持久化、无唯一索引；影响后续版本和数据迁移。 | A、B |
 
 ## 附录 A：A 模块内部接口参考（只读）
 
@@ -727,19 +736,19 @@ favoriteViewModel.toggleFavorite(currentUserId, newsId)
 
 | 类 | 方法签名 | 返回类型 | 说明 |
 | --- | --- | --- | --- |
-| `UserRepository` | `UserRepository(Context context)` | 构造方法 | 获取 `AppDatabase` 并初始化单线程执行器 |
-| `UserRepository` | `login(String username, String password, LoginCallback callback)` | `void` | 查询结果通过 `LoginCallback.onResult(User)` 返回 |
-| `UserRepository` | `register(User user, RegisterCallback callback)` | `void` | 结果通过 `RegisterCallback.onResult(boolean)` 返回 |
-| `FavoriteRepository` | `toggleFavorite(int userId, String newsId, ToggleCallback callback)` | `void` | 结果通过 `ToggleCallback.onResult(boolean isNowFavorited)` 返回 |
-| `FavoriteRepository` | `getFavorites(int userId, FavoritesCallback callback)` | `void` | 结果通过 `FavoritesCallback.onResult(List<Favorite>)` 返回 |
-| `UserDao` | `insertUser(User user)` | `long` | 插入用户，返回行 ID |
-| `UserDao` | `login(String username, String password)` | `User`（可能 `null`） | 按用户名和密码查询 |
-| `UserDao` | `findUserByUsername(String username)` | `User`（可能 `null`） | 按用户名查询，用于注册查重 |
-| `FavoriteDao` | `insertFavorite(Favorite favorite)` | `void` | 直接插入收藏（不查重，B 不应调用） |
-| `FavoriteDao` | `deleteFavorite(int userId, String newsId)` | `void` | 按用户和新闻删除收藏 |
-| `FavoriteDao` | `isFavorited(int userId, String newsId)` | `boolean` | 查询是否已收藏（ViewModel 层尚未暴露） |
-| `FavoriteDao` | `getFavoritesByUser(int userId)` | `List<Favorite>` | 查询某用户的收藏 |
-| `AppDatabase` | `getDatabase(Context context)` | `AppDatabase` | 获取数据库单例（数据库名 `news_app_database`，当前版本 1） |
+| `UserRepository` | `UserRepository(context: Context)` | 构造方法 | 获取 `AppDatabase` 并初始化单线程执行器 |
+| `UserRepository` | `login(username: String, password: String, callback: LoginCallback)` | `Unit` | 查询结果通过 `LoginCallback.onResult(user: User?)` 返回 |
+| `UserRepository` | `register(user: User, callback: RegisterCallback)` | `Unit` | 结果通过 `RegisterCallback.onResult(success: Boolean)` 返回 |
+| `FavoriteRepository` | `toggleFavorite(userId: Int, newsId: String, callback: ToggleCallback)` | `Unit` | 结果通过 `ToggleCallback.onResult(isNowFavorited: Boolean)` 返回 |
+| `FavoriteRepository` | `getFavorites(userId: Int, callback: FavoritesCallback)` | `Unit` | 结果通过 `FavoritesCallback.onResult(list: List<Favorite>)` 返回 |
+| `UserDao` | `insertUser(user: User)` | `Long` | 插入用户，返回行 ID |
+| `UserDao` | `login(username: String?, password: String?)` | `User?` | 按用户名和密码查询 |
+| `UserDao` | `findUserByUsername(username: String?)` | `User?` | 按用户名查询，用于注册查重 |
+| `FavoriteDao` | `insertFavorite(favorite: Favorite)` | `Unit` | 直接插入收藏（不查重，B 不应调用） |
+| `FavoriteDao` | `deleteFavorite(userId: Int, newsId: String?)` | `Unit` | 按用户和新闻删除收藏 |
+| `FavoriteDao` | `isFavorited(userId: Int, newsId: String?)` | `Boolean` | 查询是否已收藏（ViewModel 层尚未暴露） |
+| `FavoriteDao` | `getFavoritesByUser(userId: Int)` | `List<Favorite>` | 查询某用户的收藏 |
+| `AppDatabase` | `getDatabase(context: Context)` | `AppDatabase` | 获取数据库单例（数据库名 `news_app_database`，当前版本 1；`@JvmStatic` 保留静态调用方式） |
 | `AppDatabase` | `userDao()`、`favoriteDao()` | `UserDao`、`FavoriteDao` | 获取对应 DAO |
 
 **说明**：Repository 负责把 DAO 操作放在后台线程执行，并通过主线程 `Handler` 回调；B 不需要、也不应该自己处理这些线程切换。
@@ -749,3 +758,4 @@ favoriteViewModel.toggleFavorite(currentUserId, newsId)
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
 | v1.0 | 2026-12-18 | 初版。基于 `main` 分支（提交 `34c619e`）现有 Java 代码整理 A/B 接口约定；明确标注尚未实现的建议接口。 |
+| v1.1 | 2026-12-21 | 同步 A 模块 Kotlin 迁移：更新技术栈、文件归属、接口签名与调用示例；接口语义、建议接口和业务限制均保持不变。 |

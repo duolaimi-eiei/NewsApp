@@ -5,7 +5,7 @@
 ## 1. 文档说明
 
 - **适用仓库**：[duolaimi-eiei/NewsApp](https://github.com/duolaimi-eiei/NewsApp)
-- **文档依据**：`main` 分支当前代码（代码截至提交 `34c619e`）以及 [README.md](../README.md)。本文只描述当前数据库实现和待协商的设计方案，不修改任何源代码。
+- **文档依据**：`refactor/kotlin-migration` 分支当前代码（基于 `main` 提交 `1ac1cbb`，A 模块已完成 Kotlin 迁移）以及 [README.md](../README.md)。本文只描述当前数据库实现和待协商的设计方案，不修改任何源代码。
 - **状态标记**：
 
   | 标记 | 含义 |
@@ -14,7 +14,7 @@
   | 🧩 待协商设计 | 尚未实现，只是本文提出的建议；必须由 A、B 确认后再编码和迁移 |
   | ⚠️ 当前限制 | 现有实现存在缺口或风险 |
 
-- **语言现状（与任务背景不一致）**：⚠️ 当前仓库 A 部分代码为 **Java 11**（见 `app/src/main/java/com/example/newsapp/`），仓库内没有 `.kt` 文件，Gradle 中也未启用 Kotlin 插件；[README.md](../README.md) 同样将开发语言记录为 Java 11。任务背景称项目使用 Kotlin，但数据库文档必须以仓库实际代码为依据。若后续迁移到 Kotlin，表结构和 Room 约束的设计仍然适用，但实体类与迁移类的写法需要相应调整；是否需要迁移需双方确认。
+- **语言现状**：A 部分已从 Java 11 迁移为 Kotlin，实体、DAO、数据库与迁移类均使用 Kotlin 编写。当前通过 AGP 9.3.0 的**内置 Kotlin**（KGP 2.2.10，JVM target 11）编译，Room 2.6.1 使用 **KSP 2.3.16** 处理注解；业务与测试源文件均为 `.kt`，仓库中已没有 Java 业务源文件。[README.md](../README.md) 的技术栈已同步更新为 Kotlin。数据库名、版本号、表结构与 Room schema 均未改变。
 - **News 模块现状**：当前仓库**没有** `News` 实体、`NewsDao`、`NewsRepository`、`NewsViewModel` 或对应数据表。本文中的 News 表字段全部标记为“待协商”，不代表已确定的设计。
 
 ## 2. 数据库基本信息
@@ -22,18 +22,19 @@
 | 项目 | 当前值 | 依据 / 说明 |
 | --- | --- | --- |
 | 数据库名称 | `news_app_database` | `AppDatabase.getDatabase()` 中的 `databaseBuilder(..., "news_app_database")` |
-| 当前版本号 | `1` | `@Database(entities = {User.class, Favorite.class}, version = 1, exportSchema = false)` |
+| 当前版本号 | `1` | `@Database(entities = [User::class, Favorite::class], version = 1, exportSchema = false)` |
 | 数据库类型 | Room（SQLite）本地数据库 | `Room.databaseBuilder` |
+| Room 注解处理 | KSP 2.3.16（`ksp "androidx.room:room-compiler:2.6.1"`） | Kotlin 数据层使用 KSP 生成 Room 实现 |
 | 当前已注册实体 | `User`、`Favorite` | `@Database.entities` |
 | 当前已存在表 | `users`、`favorites` | `@Entity(tableName = "...")` |
 | 当前 DAO | `UserDao`、`FavoriteDao` | `AppDatabase.userDao()`、`AppDatabase.favoriteDao()` |
-| 数据库获取方式 | `AppDatabase.getDatabase(Context)` | 静态单例，双重检查锁 |
+| 数据库获取方式 | `AppDatabase.getDatabase(context: Context)` | Kotlin companion 中的 `@JvmStatic` 方法，静态单例，双重检查锁 |
 | Schema 导出 | `exportSchema = false` | 当前不导出 schema JSON |
 | 迁移配置 | 当前没有任何 `Migration` | `databaseBuilder(...).build()`，未调用 `addMigrations`，也未调用 `fallbackToDestructiveMigration` |
 | 数据库文件路径 | 使用 Room 默认位置（应用私有目录） | 代码未自定义路径 |
 | 数据来源 | 本地 Room 数据库 | 当前未接入网络新闻源 |
 
-> 说明：当前数据库版本是 **1**。本文第 8 节提到的“版本 2”只是整合 News 后的升级建议，不是仓库现有值。
+> 说明：当前数据库版本是 **1**。本文第 7 节提到的“版本 2”只是整合 News 后的升级建议，不是仓库现有值。
 
 ## 3. 数据表设计
 
@@ -42,20 +43,21 @@
 - **实体类**：`com.example.newsapp.data.entity.User`
 - **表名**：`users`
 - **当前状态**：✅ 已实现
-- **源码位置**：`app/src/main/java/com/example/newsapp/data/entity/User.java`
+- **源码位置**：`app/src/main/java/com/example/newsapp/data/entity/User.kt`
 
-| 字段 | Java 类型 | Room / SQLite 约束 | 说明 | 状态 |
+| 字段 | Kotlin 类型 | Room / SQLite 约束 | 说明 | 状态 |
 | --- | --- | --- | --- | --- |
-| `id` | `int` | `@PrimaryKey(autoGenerate = true)`，INTEGER 主键 | 用户主键，自增 | ✅ 现有 |
-| `username` | `String` | 无唯一约束、无索引 | 用户名，用于登录和注册查重 | ✅ 现有 |
-| `password` | `String` | 无唯一约束、无索引 | 密码；当前明文存储 | ✅ 现有 |
+| `id` | `Int` | `@PrimaryKey(autoGenerate = true)`，INTEGER 主键 | 用户主键，自增 | ✅ 现有 |
+| `username` | `String?` | 无唯一约束、无索引；可空 TEXT | 用户名，用于登录和注册查重 | ✅ 现有 |
+| `password` | `String?` | 无唯一约束、无索引；可空 TEXT | 密码；当前明文存储 | ✅ 现有 |
 
 **当前实际约束**
 
 - 主键只有 `id`，自增。
 - `username` **没有唯一索引**；注册时依靠 `UserRepository.register` 先调用 `findUserByUsername` 再插入，属于应用层查重，不是数据库层保证。
 - 没有外键、没有二级索引、没有 `@Index` 注解。
-- 字段没有显式 `@NonNull` / 非空注解；当前未定义昵称、头像、邮箱、注册时间等字段。
+- `username`、`password` 在 Kotlin 中声明为 `String?`，对应生成的 `TEXT` 可空列；`id` 为非空 `Int`。迁移前后 Room schema 一致。
+- 当前未定义昵称、头像、邮箱、注册时间等字段。
 
 **可考虑的设计（均未实现，待商议）**
 
@@ -68,13 +70,13 @@
 - **实体类**：`com.example.newsapp.data.entity.Favorite`
 - **表名**：`favorites`
 - **当前状态**：✅ 已实现
-- **源码位置**：`app/src/main/java/com/example/newsapp/data/entity/Favorite.java`
+- **源码位置**：`app/src/main/java/com/example/newsapp/data/entity/Favorite.kt`
 
-| 字段 | Java 类型 | Room / SQLite 约束 | 说明 | 状态 |
+| 字段 | Kotlin 类型 | Room / SQLite 约束 | 说明 | 状态 |
 | --- | --- | --- | --- | --- |
-| `id` | `int` | `@PrimaryKey(autoGenerate = true)`，INTEGER 主键 | 收藏记录主键，自增 | ✅ 现有 |
-| `userId` | `int` | 无外键、无索引 | 逻辑关联 `users.id` | ✅ 现有 |
-| `newsId` | `String` | 无外键、无索引 | 逻辑关联 News 的标识；字符串类型 | ✅ 现有 |
+| `id` | `Int` | `@PrimaryKey(autoGenerate = true)`，INTEGER 主键 | 收藏记录主键，自增 | ✅ 现有 |
+| `userId` | `Int` | 无外键、无索引；非空 INTEGER | 逻辑关联 `users.id` | ✅ 现有 |
+| `newsId` | `String?` | 无外键、无索引；可空 TEXT | 逻辑关联 News 的标识；字符串类型 | ✅ 现有 |
 
 **当前实际约束**
 
@@ -205,28 +207,32 @@ erDiagram
 
 ### 5.2 建议的 Favorite 约束写法（示意，不是现有代码）
 
-如果双方确认要由数据库强制“同一用户不能重复收藏同一条新闻”，可参考下面的 Room 注解方向。它依赖 `News` 实体已经存在，且当前 `Favorite.java` 中**没有**这些注解：
+如果双方确认要由数据库强制“同一用户不能重复收藏同一条新闻”，可参考下面的 Room 注解方向。它依赖 `News` 实体已经存在，且当前 `Favorite.kt` 中**没有**这些注解：
 
-```java
+```kotlin
 // 建议示意：待 News 实体字段、主键类型和删除策略确认后再实现，当前仓库不存在以下写法
 @Entity(
-        tableName = "favorites",
-        foreignKeys = {
-                @ForeignKey(entity = User.class,
-                        parentColumns = "id",
-                        childColumns = "userId",
-                        onDelete = ForeignKey.CASCADE),
-                @ForeignKey(entity = News.class,
-                        parentColumns = "id",
-                        childColumns = "newsId",
-                        onDelete = ForeignKey.CASCADE)
-        },
-        indices = {
-                @Index(value = {"userId", "newsId"}, unique = true),
-                @Index(value = {"newsId"})
-        }
+    tableName = "favorites",
+    foreignKeys = [
+        ForeignKey(
+            entity = User::class,
+            parentColumns = ["id"],
+            childColumns = ["userId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = News::class,
+            parentColumns = ["id"],
+            childColumns = ["newsId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [
+        Index(value = ["userId", "newsId"], unique = true),
+        Index(value = ["newsId"])
+    ]
 )
-public class Favorite {
+class Favorite {
     // 当前字段：id、userId、newsId
 }
 ```
@@ -247,35 +253,36 @@ public class Favorite {
 
 ### 6.1 当前实现
 
-- **文件**：`app/src/main/java/com/example/newsapp/data/AppDatabase.java`
+- **文件**：`app/src/main/java/com/example/newsapp/data/AppDatabase.kt`
 - **维护人**：A
 - **当前注册实体**：`User`、`Favorite`
 - **当前 DAO**：`UserDao`、`FavoriteDao`
 - **当前版本**：`1`
 - **获取方式**：`AppDatabase.getDatabase(context)`
-- **单例实现**：`volatile INSTANCE` + 同步块 + 双重检查
+- **单例实现**：`@Volatile private var INSTANCE` + `synchronized` + 双重检查；`@JvmStatic` 保留静态调用方式
 
 当前代码的核心结构（节选）：
 
-```java
-@Database(entities = {User.class, Favorite.class}, version = 1, exportSchema = false)
-public abstract class AppDatabase extends RoomDatabase {
-    public abstract UserDao userDao();
-    public abstract FavoriteDao favoriteDao();
+```kotlin
+@Database(entities = [User::class, Favorite::class], version = 1, exportSchema = false)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun userDao(): UserDao
+    abstract fun favoriteDao(): FavoriteDao
 
-    private static volatile AppDatabase INSTANCE;
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
 
-    public static AppDatabase getDatabase(final Context context) {
-        if (INSTANCE == null) {
-            synchronized (AppDatabase.class) {
-                if (INSTANCE == null) {
-                    INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
-                                    AppDatabase.class, "news_app_database")
-                            .build();
-                }
+        @JvmStatic
+        fun getDatabase(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(AppDatabase::class.java) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "news_app_database"
+                ).build().also { INSTANCE = it }
             }
         }
-        return INSTANCE;
     }
 }
 ```
@@ -284,23 +291,23 @@ A 的 `UserRepository` 和 `FavoriteRepository` 在构造时通过 `AppDatabase.
 
 ### 6.2 News 接入 AppDatabase 的流程（待执行）
 
-**唯一写入者原则**：`AppDatabase.java` 由 A 统一修改；B 负责提供 `News` 实体和 `NewsDao`，不直接修改 `AppDatabase.java`。
+**唯一写入者原则**：`AppDatabase.kt` 由 A 统一修改；B 负责提供 `News` 实体和 `NewsDao`，不直接修改 `AppDatabase.kt`。
 
 建议流程：
 
-1. **B 完成 News 实体与 DAO**：在 B 分支提交 `News` 和 `NewsDao`，明确表名、字段、主键、索引和约束，并通知 A。
+1. **B 完成 News 实体与 DAO**：在 B 分支提交 `News.kt` 和 `NewsDao.kt`，明确表名、字段、主键、索引和约束，并通知 A。
 2. **双方评审 News 结构**：确认第 3.3、第 5 节中的待协商项，尤其是主键类型、唯一索引和外键。
 3. **A 修改 `AppDatabase`**：
    - 导入 `News`、`NewsDao`；
-   - 将 `News.class` 加入 `@Database(entities = {...})`；
-   - 增加 `public abstract NewsDao newsDao();`（命名沿用现有风格，建议 `newsDao()`，待确认）；
+   - 将 `News::class` 加入 `@Database(entities = [...])`；
+   - 增加 `abstract fun newsDao(): NewsDao`（命名沿用现有风格，建议 `newsDao()`，待确认）；
    - 更新 `version`；
    - 提供并注册对应迁移。
 4. **B 的 `NewsRepository` 通过 `AppDatabase.getDatabase(context).newsDao()` 访问 News 数据**，使用与 A 相同的单例。
 5. **A 联调与迁移测试**：验证旧版本用户/收藏数据保留、News 表创建成功、唯一约束生效。
 6. **更新文档**：将本文中“待协商”的状态更新为“已实现”，并记录实际版本号和迁移。
 
-**避免冲突**：B 提供 News 文件时不要同时修改 `AppDatabase.java`；A 合并 News 接入时，相关改动应放在同一个联调分支/PR 中，并在提交说明中注明数据库版本变化。`AndroidManifest.xml`、Gradle 等公共文件也由 A 统筹，具体约定见 `docs/API_INTERFACE.md`（位于 `docs/api-interface` 分支，尚未合并到 `main`）。
+**避免冲突**：B 提供 News 文件时不要同时修改 `AppDatabase.kt`；A 合并 News 接入时，相关改动应放在同一个联调分支/PR 中，并在提交说明中注明数据库版本变化。`AndroidManifest.xml`、Gradle 等公共文件也由 A 统筹，具体约定见 `docs/API_INTERFACE.md`。
 
 ## 7. Room 数据库升级与版本管理
 
@@ -326,7 +333,7 @@ A 的 `UserRepository` 和 `FavoriteRepository` 在构造时通过 `AppDatabase.
 
 | 变更 | 建议动作 | 风险 / 注意事项 |
 | --- | --- | --- |
-| 新增 News 表 | 在 `@Database.entities` 加入 `News.class`，添加 `newsDao()`，版本 1 → 2 | News 字段与主键仍需 B 确认；需提供建表迁移 |
+| 新增 News 表 | 在 `@Database.entities` 加入 `News::class`，添加 `newsDao()`，版本 1 → 2 | News 字段与主键仍需 B 确认；需提供建表迁移 |
 | `favorites` 增加 `(userId, newsId)` 唯一索引 | 先按组合去重，再创建唯一索引 | 存量重复数据会导致建索引失败；重复记录保留哪条需确认 |
 | `favorites` 增加外键 | 待 News 表存在后，按 SQLite 要求重建表并复制数据 | 需要先确认删除策略（`CASCADE` 或手动清理） |
 | `users.username` 增加唯一索引 | 先去重，再建唯一索引；注册逻辑处理冲突 | 存量重复用户名需处理 |
@@ -335,32 +342,33 @@ A 的 `UserRepository` 和 `FavoriteRepository` 在构造时通过 `AppDatabase.
 
 > 上表的“版本 1 → 2”只是建议方案。实际是否升级到 2、一次性包含哪些变更，应由 A 在整合时确认并记录在提交说明中。
 
-## 8. 与 README 及任务背景的差异
+## 8. 语言、文档与任务背景状态
 
-| 项目 | 仓库实际情况 | 任务背景描述 | 处理方式 |
-| --- | --- | --- | --- |
-| 开发语言 | Java 11；无 `.kt` 文件；未启用 Kotlin 插件 | Kotlin | 本文以现有 Java 代码和上述数据库结构为依据；迁移方式待确认 |
-| 数据库版本 | 1 | — | 文中已注明；升级建议见第 7 节 |
-| News 表 | 不存在 | B 负责，尚未实现 | 所有 News 字段标记为待协商 |
-| README | 记录 Java 11、News 未提交、数据库版本 1 | 要求不修改 README | 本次未修改 README；本文与 README 现状一致 |
+| 项目 | 当前情况 | 说明 |
+| --- | --- | --- |
+| 开发语言 | Kotlin（AGP 内置 Kotlin，KGP 2.2.10，JVM target 11） | A 模块 Java 业务代码与默认测试已全部迁移；Room 使用 KSP 2.3.16；仓库中无 Java 业务源文件 |
+| 数据库版本 | 1 | 未变；升级建议见第 7 节 |
+| News 表 | 不存在 | B 负责，尚未实现；所有 News 字段仍标记为待协商 |
+| README | 已更新为 Kotlin/KSP 技术栈 | 与当前实现一致 |
+| 接口文档 | `docs/API_INTERFACE.md` 已同步 Kotlin 签名与调用示例 | 接口语义和待确认项保持不变 |
 
 ## 9. 待 A、B 共同确认的问题
 
 | 序号 | 待确认问题 | 影响 | 建议确认方 |
 | --- | --- | --- | --- |
-| 1 | 项目是否从 Java 迁移到 Kotlin？若迁移，A 的实体/迁移类由谁、在什么时间重写？ | 影响代码写法，但不改变表结构；若 B 使用 Kotlin，需先启用 Kotlin 插件 | A、B |
-| 2 | News 的最终字段、字段类型、能否为空、表名和主键类型；是否采用 `String id` 以匹配 `Favorite.newsId`？ | 决定 News 表结构和 `AppDatabase` 注册内容 | B 提出，A 确认 |
-| 3 | 是否给 `favorites` 增加 `(userId, newsId)` 唯一索引？重复数据如何清理？ | 这是“同一用户不能重复收藏同一条新闻”的数据库层保证；涉及迁移 | A、B |
-| 4 | `Favorite.userId` 和 `Favorite.newsId` 是否增加数据库外键？删除 User/News 时采用 `CASCADE` 还是应用层手动清理？ | 影响数据一致性、删除逻辑和迁移复杂度 | A、B |
-| 5 | `users.username` 是否增加唯一索引？现有重复用户名如何处理？注册失败时返回什么？ | 影响注册逻辑和迁移 | A、B |
-| 6 | 收藏列表是否需要 `createdAt` 时间字段及固定排序？当前无时间字段、SQL 无 `ORDER BY`。 | 影响 Favorite 表结构、查询和迁移 | A、B |
-| 7 | News 是否需要索引或 FTS 来做分类筛选、时间排序、关键词搜索？ | 影响 News 表索引/DAO 查询和性能 | B 提出，A 确认 |
-| 8 | `AppDatabase` 的版本升级策略：是否允许开发阶段破坏性重建？是否开启 `exportSchema`、加入迁移测试？ | 决定旧数据是否保留和升级可靠性 | A（B 配合） |
-| 9 | 是否需要在 `Favorite` 中增加收藏时间、新闻标题快照等冗余字段？ | 当前 Favorite 只保存 `userId`、`newsId`；增加字段可减少联表，但会引入数据一致性问题 | A、B |
-| 10 | 现有字段是否补充 `@NonNull` 等非空约束、密码是否加密存储、是否扩展个人资料字段？ | 涉及 User 表结构、安全性和迁移；当前均未实现 | A、B |
+| 1 | News 的最终字段、字段类型、能否为空、表名和主键类型；是否采用 `String id` 以匹配 `Favorite.newsId`？ | 决定 News 表结构和 `AppDatabase` 注册内容 | B 提出，A 确认 |
+| 2 | 是否给 `favorites` 增加 `(userId, newsId)` 唯一索引？重复数据如何清理？ | 这是“同一用户不能重复收藏同一条新闻”的数据库层保证；涉及迁移 | A、B |
+| 3 | `Favorite.userId` 和 `Favorite.newsId` 是否增加数据库外键？删除 User/News 时采用 `CASCADE` 还是应用层手动清理？ | 影响数据一致性、删除逻辑和迁移复杂度 | A、B |
+| 4 | `users.username` 是否增加唯一索引？现有重复用户名如何处理？注册失败时返回什么？ | 影响注册逻辑和迁移 | A、B |
+| 5 | 收藏列表是否需要 `createdAt` 时间字段及固定排序？当前无时间字段、SQL 无 `ORDER BY`。 | 影响 Favorite 表结构、查询和迁移 | A、B |
+| 6 | News 是否需要索引或 FTS 来做分类筛选、时间排序、关键词搜索？ | 影响 News 表索引/DAO 查询和性能 | B 提出，A 确认 |
+| 7 | `AppDatabase` 的版本升级策略：是否允许开发阶段破坏性重建？是否开启 `exportSchema`、加入迁移测试？ | 决定旧数据是否保留和升级可靠性 | A（B 配合） |
+| 8 | 是否需要在 `Favorite` 中增加收藏时间、新闻标题快照等冗余字段？ | 当前 Favorite 只保存 `userId`、`newsId`；增加字段可减少联表，但会引入数据一致性问题 | A、B |
+| 9 | 现有字段是否补充更严格的非空约束（Kotlin 字段当前按 schema 保留可空类型）、密码是否加密存储、是否扩展个人资料字段？ | 涉及 User 表结构、安全性和迁移；当前均未实现 | A、B |
 
 ## 10. 变更记录
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
 | v1.0 | 2026-12-18 | 初版。基于 `main` 分支（提交 `34c619e`）现有 `User`、`Favorite`、`AppDatabase`、DAO 与 Repository 代码整理；News 表字段和所有建议约束均标记为待协商。 |
+| v1.1 | 2026-12-21 | 同步 A 模块 Kotlin 迁移后的代码与文档：更新字段类型、AppDatabase 示例和 KSP 注解处理说明；数据库版本、表结构、建议约束与待协商项未变。 |
