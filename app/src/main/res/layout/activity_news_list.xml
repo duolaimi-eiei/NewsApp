@@ -25,9 +25,19 @@
             android:textStyle="bold" />
 
         <Button
+            android:id="@+id/btnShuffle"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="换一批"
+            android:textSize="13sp"
+            android:backgroundTint="@color/news_primary_dark"
+            android:textColor="@color/white" />
+
+        <Button
             android:id="@+id/btnManage"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
+            android:layout_marginStart="8dp"
             android:text="管理"
             android:textSize="13sp"
             android:backgroundTint="@color/news_primary_dark"
@@ -79,4 +89,16 @@
             android:textSize="15sp"
             android:visibility="gone" />
     </FrameLayout>
+
+    <!-- 加载更多提示 -->
+    <TextView
+        android:id="@+id/tvLoadMore"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="6dp"
+        android:paddingBottom="10dp"
+        android:text="上拉加载更多"
+        android:textColor="@color/news_text_secondary"
+        android:textSize="12sp" />
 </LinearLayout>

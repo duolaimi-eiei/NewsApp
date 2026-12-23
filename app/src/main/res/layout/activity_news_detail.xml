@@ -10,10 +10,40 @@
         android:orientation="vertical"
         android:padding="20dp">
 
+        <!-- 本地封面大图 -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="180dp">
+
+            <ImageView
+                android:id="@+id/ivDetailCover"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="新闻封面"
+                android:scaleType="centerCrop"
+                android:src="@drawable/news_cover_tech" />
+
+            <TextView
+                android:id="@+id/tvDetailCoverCategory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="12dp"
+                android:background="@drawable/news_cover_badge"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text="科技"
+                android:textColor="@color/white"
+                android:textSize="13sp" />
+        </FrameLayout>
+
         <TextView
             android:id="@+id/tvDetailTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:text="新闻标题"
             android:textColor="@color/news_text_primary"
             android:textSize="22sp"
@@ -28,24 +58,10 @@
             android:gravity="center_vertical">
 
             <TextView
-                android:id="@+id/tvDetailCategory"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/news_category_bg"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
-                android:text="分类"
-                android:textColor="@color/news_primary"
-                android:textSize="12sp" />
-
-            <TextView
                 android:id="@+id/tvDetailAuthor"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="12dp"
                 android:text="来源"
                 android:textColor="@color/news_text_secondary"
                 android:textSize="13sp" />
@@ -75,13 +91,103 @@
             android:textSize="16sp"
             android:lineSpacingExtra="8dp" />
 
-        <Button
-            android:id="@+id/btnFavorite"
+        <!-- 操作栏：点赞 / 收藏 / 分享 -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="28dp"
-            android:text="收藏"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnLike"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:text="♥ 点赞 0"
+                android:textSize="13sp"
+                android:backgroundTint="@color/news_primary" />
+
+            <Button
+                android:id="@+id/btnFavorite"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="收藏"
+                android:textSize="13sp"
+                android:backgroundTint="@color/news_primary" />
+
+            <Button
+                android:id="@+id/btnShare"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="分享"
+                android:textSize="13sp"
+                android:backgroundTint="@color/news_primary_dark" />
+        </LinearLayout>
+
+        <!-- 我的笔记 -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="16dp"
+            android:background="@color/news_divider" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="我的笔记"
+            android:textColor="@color/news_text_primary"
             android:textSize="16sp"
-            android:backgroundTint="@color/news_primary" />
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/notesContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/tvNotesEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="还没有笔记，写下一句你的想法吧"
+            android:textColor="@color/news_text_secondary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <EditText
+                android:id="@+id/etNote"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/news_search_bg"
+                android:hint="写一条自己的笔记…"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:singleLine="true"
+                android:textColor="@color/news_text_primary"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnAddNote"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:text="保存"
+                android:textSize="13sp"
+                android:backgroundTint="@color/news_primary" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

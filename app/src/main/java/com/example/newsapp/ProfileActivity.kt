@@ -7,23 +7,25 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
+import com.example.newsapp.viewmodel.InteractionViewModel
 import com.example.newsapp.viewmodel.UserViewModel
 
 /**
  * 个人中心页（B 模块，Kotlin）。
- * 展示当前登录用户（不展示密码），提供收藏、新闻管理入口与退出登录。
+ * 展示当前登录用户与互动统计（收藏/点赞/笔记/已读），提供收藏、新闻管理、最近阅读入口与退出登录。
  */
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var userViewModel: UserViewModel
+    private lateinit var interactionViewModel: InteractionViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         userViewModel = ViewModelProvider(this)[UserViewModel::class.java]
 
-        // 未登录跳转登录页
-        if (userViewModel.getCurrentUser() == null) {
+        val user = userViewModel.getCurrentUser()
+        if (user == null) {
             Toast.makeText(this, "请先登录", Toast.LENGTH_SHORT).show()
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
@@ -36,12 +38,24 @@ class ProfileActivity : AppCompatActivity() {
         val tvUserId = findViewById<TextView>(R.id.tvProfileUserId)
         val btnMyFavorite = findViewById<Button>(R.id.btnMyFavorite)
         val btnMyNews = findViewById<Button>(R.id.btnMyNews)
+        val btnRecentRead = findViewById<Button>(R.id.btnRecentRead)
         val btnLogout = findViewById<Button>(R.id.btnLogout)
 
-        userViewModel.currentUser.observe(this) { user ->
-            if (user == null) return@observe
-            tvUsername.text = user.username
-            tvUserId.text = "账号 ID：${user.id}"
+        interactionViewModel = ViewModelProvider(this)[InteractionViewModel::class.java]
+
+        userViewModel.currentUser.observe(this) { u ->
+            if (u == null) return@observe
+            tvUsername.text = u.username
+            tvUserId.text = "账号 ID：${u.id}"
+            interactionViewModel.loadProfileStats(u.id)
+        }
+
+        interactionViewModel.profileStats.observe(this) { stats ->
+            stats ?: return@observe
+            findViewById<TextView>(R.id.tvStatFavorites).text = stats.favorites.toString()
+            findViewById<TextView>(R.id.tvStatLikes).text = stats.likes.toString()
+            findViewById<TextView>(R.id.tvStatNotes).text = stats.notes.toString()
+            findViewById<TextView>(R.id.tvStatRead).text = stats.read.toString()
         }
 
         btnMyFavorite.setOnClickListener {
@@ -50,6 +64,9 @@ class ProfileActivity : AppCompatActivity() {
         btnMyNews.setOnClickListener {
             startActivity(Intent(this, NewsManageActivity::class.java))
         }
+        btnRecentRead.setOnClickListener {
+            startActivity(Intent(this, RecentReadActivity::class.java))
+        }
         btnLogout.setOnClickListener {
             userViewModel.logout()
             Toast.makeText(this, "已退出登录", Toast.LENGTH_SHORT).show()
@@ -57,5 +74,10 @@ class ProfileActivity : AppCompatActivity() {
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        userViewModel.getCurrentUser()?.let { interactionViewModel.loadProfileStats(it.id) }
     }
 }
