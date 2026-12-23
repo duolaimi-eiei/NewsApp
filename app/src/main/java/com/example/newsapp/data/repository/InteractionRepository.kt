@@ -114,4 +114,27 @@ class InteractionRepository(context: Context) {
             mainHandler.post { callback(list) }
         }
     }
+
+    /** 我点赞过的新闻（按点赞时间倒序） */
+    fun getLikedNews(userId: Int, callback: (List<com.example.newsapp.data.entity.News>) -> Unit) {
+        executor.execute {
+            val ids = likeDao.getLikesByUser(userId).map { it.newsId }
+            val news = if (ids.isEmpty()) emptyList() else newsDao.getNewsByIds(ids)
+            val byId = news.associateBy { it.id }
+            val ordered = ids.mapNotNull { byId[it] }
+            mainHandler.post { callback(ordered) }
+        }
+    }
+
+    /** 我的全部笔记（按笔记时间倒序），附带关联新闻标题 */
+    fun getAllNotes(userId: Int, callback: (List<Pair<NewsNote, String>>) -> Unit) {
+        executor.execute {
+            val notes = noteDao.getNotesByUser(userId)
+            val ids = notes.map { it.newsId }.distinct()
+            val news = if (ids.isEmpty()) emptyList() else newsDao.getNewsByIds(ids)
+            val titleById = news.associate { it.id to it.title }
+            val items = notes.map { it to (titleById[it.newsId] ?: "关联新闻已删除") }
+            mainHandler.post { callback(items) }
+        }
+    }
 }

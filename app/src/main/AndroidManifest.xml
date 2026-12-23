@@ -58,6 +58,12 @@
         <activity
             android:name=".RecentReadActivity"
             android:exported="false" />
+        <activity
+            android:name=".MyLikesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MyNotesActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

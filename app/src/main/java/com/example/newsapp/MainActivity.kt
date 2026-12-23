@@ -2,7 +2,7 @@ package com.example.newsapp
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Button
+import android.view.View
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -32,13 +32,13 @@ class MainActivity : AppCompatActivity() {
         tvWelcome.text = if (user?.username.isNullOrBlank()) "欢迎来到 NewsApp" else "欢迎，${user!!.username}"
 
         // 三个功能入口
-        findViewById<Button>(R.id.btnGoNews).setOnClickListener {
+        findViewById<View>(R.id.btnGoNews).setOnClickListener {
             startActivity(Intent(this, NewsListActivity::class.java))
         }
-        findViewById<Button>(R.id.btnGoFavorite).setOnClickListener {
+        findViewById<View>(R.id.btnGoFavorite).setOnClickListener {
             startActivity(Intent(this, FavoriteActivity::class.java))
         }
-        findViewById<Button>(R.id.btnGoProfile).setOnClickListener {
+        findViewById<View>(R.id.btnGoProfile).setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
         }
     }

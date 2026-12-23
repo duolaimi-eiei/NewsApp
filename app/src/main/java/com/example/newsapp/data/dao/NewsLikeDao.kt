@@ -21,4 +21,7 @@ interface NewsLikeDao {
 
     @Query("SELECT COUNT(*) FROM news_likes WHERE userId = :userId")
     fun countByUser(userId: Int): Int
+
+    @Query("SELECT * FROM news_likes WHERE userId = :userId ORDER BY createTime DESC")
+    fun getLikesByUser(userId: Int): List<NewsLike>
 }

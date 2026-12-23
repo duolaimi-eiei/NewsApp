@@ -18,7 +18,7 @@ import kotlin.random.Random
 
 /**
  * 新闻列表页（B 模块，Kotlin）。
- * 支持：全部列表、关键词搜索、分类筛选、分类+关键词组合、换一批、上拉加载更多、跳转详情、进入管理页。
+ * 支持：全部列表、关键词搜索、分类筛选、分类+关键词组合、换一批、跳转详情、进入管理页。
  */
 class NewsListActivity : AppCompatActivity() {
 
@@ -27,13 +27,10 @@ class NewsListActivity : AppCompatActivity() {
     private lateinit var categoryAdapter: CategoryAdapter
     private lateinit var etSearch: EditText
     private lateinit var tvEmpty: TextView
-    private lateinit var tvLoadMore: TextView
 
     private var currentCategory = "全部"
     private var currentKeyword = ""
     private var currentSource: List<News> = emptyList()
-    private var visibleCount = PAGE_SIZE
-    private var isLoadingMore = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,7 +38,6 @@ class NewsListActivity : AppCompatActivity() {
 
         etSearch = findViewById(R.id.etSearch)
         tvEmpty = findViewById(R.id.tvEmpty)
-        tvLoadMore = findViewById(R.id.tvLoadMore)
         val recyclerNews = findViewById<RecyclerView>(R.id.recyclerNews)
         val recyclerCategories = findViewById<RecyclerView>(R.id.recyclerCategories)
         val btnManage = findViewById<Button>(R.id.btnManage)
@@ -54,24 +50,8 @@ class NewsListActivity : AppCompatActivity() {
             intent.putExtra(EXTRA_NEWS_ID, news.id)
             startActivity(intent)
         }
-        val layoutManager = LinearLayoutManager(this)
-        recyclerNews.layoutManager = layoutManager
+        recyclerNews.layoutManager = LinearLayoutManager(this)
         recyclerNews.adapter = newsAdapter
-
-        // 上拉加载更多
-        recyclerNews.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                super.onScrolled(recyclerView, dx, dy)
-                if (dy <= 0 || isLoadingMore) return
-                val lastVisible = layoutManager.findLastVisibleItemPosition()
-                if (lastVisible >= newsAdapter.itemCount - 3 && hasMore()) {
-                    isLoadingMore = true
-                    visibleCount += PAGE_SIZE
-                    renderPage()
-                    recyclerView.post { isLoadingMore = false }
-                }
-            }
-        })
 
         categoryAdapter = CategoryAdapter { category ->
             currentCategory = category
@@ -106,8 +86,7 @@ class NewsListActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             currentSource = currentSource.shuffled(Random(System.currentTimeMillis()))
-            visibleCount = PAGE_SIZE
-            renderPage()
+            newsAdapter.submitList(currentSource)
             Toast.makeText(this, "已为你换一批", Toast.LENGTH_SHORT).show()
         }
 
@@ -125,20 +104,9 @@ class NewsListActivity : AppCompatActivity() {
 
     private fun onSourceLoaded(list: List<News>) {
         currentSource = list
-        visibleCount = PAGE_SIZE
-        renderPage()
+        newsAdapter.submitList(list)
+        updateEmpty(list.isEmpty())
     }
-
-    private fun renderPage() {
-        val page = currentSource.take(visibleCount)
-        newsAdapter.submitList(page)
-        updateEmpty(page.isEmpty())
-        tvLoadMore.text = if (hasMore()) "上拉加载更多（已显示 ${page.size}/${currentSource.size}）"
-        else if (currentSource.isEmpty()) ""
-        else "已加载全部 ${currentSource.size} 条"
-    }
-
-    private fun hasMore(): Boolean = visibleCount < currentSource.size
 
     private fun applyFilter() {
         val hasKeyword = currentKeyword.isNotEmpty()
@@ -157,6 +125,5 @@ class NewsListActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_NEWS_ID = "extra_news_id"
-        private const val PAGE_SIZE = 8
     }
 }

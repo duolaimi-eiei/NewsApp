@@ -17,6 +17,8 @@ class InteractionViewModel(application: Application) : AndroidViewModel(applicat
     val notes = MutableLiveData<List<NewsNote>>()
     val profileStats = MutableLiveData<InteractionRepository.ProfileStats>()
     val recentNews = MutableLiveData<List<News>>()
+    val likedNews = MutableLiveData<List<News>>()
+    val allNotes = MutableLiveData<List<Pair<NewsNote, String>>>()
 
     fun loadLikeState(newsId: String, userId: Int) {
         repository.getLikeState(newsId, userId) { likeState.value = it }
@@ -64,5 +66,13 @@ class InteractionViewModel(application: Application) : AndroidViewModel(applicat
             loadRecentNews(userId)
             onDone?.invoke()
         }
+    }
+
+    fun loadLikedNews(userId: Int) {
+        repository.getLikedNews(userId) { likedNews.value = it }
+    }
+
+    fun loadAllNotes(userId: Int) {
+        repository.getAllNotes(userId) { allNotes.value = it }
     }
 }

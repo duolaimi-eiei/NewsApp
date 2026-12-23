@@ -2,6 +2,7 @@ package com.example.newsapp
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -12,7 +13,7 @@ import com.example.newsapp.viewmodel.UserViewModel
 
 /**
  * 个人中心页（B 模块，Kotlin）。
- * 展示当前登录用户与互动统计（收藏/点赞/笔记/已读），提供收藏、新闻管理、最近阅读入口与退出登录。
+ * 展示当前登录用户与互动统计（收藏/点赞/笔记/已读），四项统计均可点击查看对应列表。
  */
 class ProfileActivity : AppCompatActivity() {
 
@@ -36,9 +37,7 @@ class ProfileActivity : AppCompatActivity() {
 
         val tvUsername = findViewById<TextView>(R.id.tvProfileUsername)
         val tvUserId = findViewById<TextView>(R.id.tvProfileUserId)
-        val btnMyFavorite = findViewById<Button>(R.id.btnMyFavorite)
         val btnMyNews = findViewById<Button>(R.id.btnMyNews)
-        val btnRecentRead = findViewById<Button>(R.id.btnRecentRead)
         val btnLogout = findViewById<Button>(R.id.btnLogout)
 
         interactionViewModel = ViewModelProvider(this)[InteractionViewModel::class.java]
@@ -58,14 +57,22 @@ class ProfileActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.tvStatRead).text = stats.read.toString()
         }
 
-        btnMyFavorite.setOnClickListener {
+        // 四个统计项均可点击查看对应列表
+        findViewById<View>(R.id.statFavorites).setOnClickListener {
             startActivity(Intent(this, FavoriteActivity::class.java))
         }
+        findViewById<View>(R.id.statLikes).setOnClickListener {
+            startActivity(Intent(this, MyLikesActivity::class.java))
+        }
+        findViewById<View>(R.id.statNotes).setOnClickListener {
+            startActivity(Intent(this, MyNotesActivity::class.java))
+        }
+        findViewById<View>(R.id.statRead).setOnClickListener {
+            startActivity(Intent(this, RecentReadActivity::class.java))
+        }
+
         btnMyNews.setOnClickListener {
             startActivity(Intent(this, NewsManageActivity::class.java))
-        }
-        btnRecentRead.setOnClickListener {
-            startActivity(Intent(this, RecentReadActivity::class.java))
         }
         btnLogout.setOnClickListener {
             userViewModel.logout()
