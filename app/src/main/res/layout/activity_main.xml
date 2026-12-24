@@ -43,64 +43,39 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- 欢迎卡片 -->
-            <androidx.cardview.widget.CardView
+            <!-- 欢迎语（纯展示，无边框、不可点击，与下方功能入口区分） -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/news_card">
+                android:orientation="vertical"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="6dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/tvWelcome"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="18dp">
+                    android:text="欢迎来到 NewsApp"
+                    android:textColor="@color/news_text_primary"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
-                        android:background="@drawable/profile_avatar_bg"
-                        android:gravity="center"
-                        android:text="我"
-                        android:textColor="@color/white"
-                        android:textSize="22sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="14dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvWelcome"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="欢迎来到 NewsApp"
-                            android:textColor="@color/news_text_primary"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:text="今天想看点什么？"
-                            android:textColor="@color/news_text_secondary"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="今天想看点什么？"
+                    android:textColor="@color/news_text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
 
             <!-- 功能入口：浏览新闻 -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/btnGoNews"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="10dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?android:attr/selectableItemBackground"
@@ -115,15 +90,14 @@
                     android:gravity="center_vertical"
                     android:padding="16dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/home_icon_news"
-                        android:gravity="center"
-                        android:text="闻"
-                        android:textColor="@color/white"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="浏览新闻"
+                        android:padding="11dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_home_news" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -177,15 +151,14 @@
                     android:gravity="center_vertical"
                     android:padding="16dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/home_icon_favorite"
-                        android:gravity="center"
-                        android:text="藏"
-                        android:textColor="@color/white"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="我的收藏"
+                        android:padding="11dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_home_favorite" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -239,15 +212,14 @@
                     android:gravity="center_vertical"
                     android:padding="16dp">
 
-                    <TextView
+                    <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
                         android:background="@drawable/home_icon_profile"
-                        android:gravity="center"
-                        android:text="我"
-                        android:textColor="@color/white"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="个人中心"
+                        android:padding="11dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_home_profile" />
 
                     <LinearLayout
                         android:layout_width="0dp"
