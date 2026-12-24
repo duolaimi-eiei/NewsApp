@@ -15,4 +15,7 @@ interface UserDao {
 
     @Query("SELECT * FROM users WHERE username = :username LIMIT 1")
     fun findUserByUsername(username: String?): User?
+
+    @Query("SELECT * FROM users WHERE id = :id LIMIT 1")
+    fun findUserById(id: Int): User?
 }
