@@ -14,7 +14,8 @@ import java.util.concurrent.Executors
  * 复用 AppDatabase 单例与 NewsDao，数据库操作放在后台线程，结果切回主线程回调。
  */
 class NewsRepository(context: Context) {
-    private val newsDao: NewsDao = AppDatabase.getDatabase(context).newsDao()
+    private val db = AppDatabase.getDatabase(context)
+    private val newsDao: NewsDao = db.newsDao()
     private val executorService = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -90,9 +91,13 @@ class NewsRepository(context: Context) {
         }
     }
 
-    /** 删除新闻 */
+    /** 删除新闻，并级联清理该新闻的收藏、点赞、笔记与浏览记录，避免孤儿数据与统计不一致 */
     fun deleteNews(news: News, callback: (Boolean) -> Unit) {
         executorService.execute {
+            db.favoriteDao().deleteByNewsId(news.id)
+            db.newsLikeDao().deleteByNewsId(news.id)
+            db.newsNoteDao().deleteByNewsId(news.id)
+            db.browseHistoryDao().deleteByNewsId(news.id)
             newsDao.deleteNews(news)
             mainHandler.post { callback(true) }
         }

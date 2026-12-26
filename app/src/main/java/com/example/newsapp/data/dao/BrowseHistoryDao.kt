@@ -22,4 +22,8 @@ interface BrowseHistoryDao {
 
     @Query("DELETE FROM browse_history WHERE userId = :userId")
     fun clearByUser(userId: Int)
+
+    /** 删除新闻时清理对应浏览记录 */
+    @Query("DELETE FROM browse_history WHERE newsId = :newsId")
+    fun deleteByNewsId(newsId: String)
 }

@@ -18,4 +18,8 @@ interface FavoriteDao {
 
     @Query("SELECT * FROM favorites WHERE userId = :userId")
     fun getFavoritesByUser(userId: Int): List<Favorite>
+
+    /** 删除新闻时清理对应收藏记录，避免孤儿数据 */
+    @Query("DELETE FROM favorites WHERE newsId = :newsId")
+    fun deleteByNewsId(newsId: String)
 }

@@ -1,5 +1,6 @@
 package com.example.newsapp
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
@@ -120,7 +121,11 @@ class NewsDetailActivity : AppCompatActivity() {
                 putExtra(Intent.EXTRA_SUBJECT, news.title)
                 putExtra(Intent.EXTRA_TEXT, shareText)
             }
-            startActivity(Intent.createChooser(intent, "分享新闻"))
+            try {
+                startActivity(Intent.createChooser(intent, "分享新闻"))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(this, "当前设备没有可用的分享应用", Toast.LENGTH_SHORT).show()
+            }
         }
 
         findViewById<Button>(R.id.btnAddNote).setOnClickListener {

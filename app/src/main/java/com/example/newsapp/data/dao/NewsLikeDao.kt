@@ -24,4 +24,8 @@ interface NewsLikeDao {
 
     @Query("SELECT * FROM news_likes WHERE userId = :userId ORDER BY createTime DESC")
     fun getLikesByUser(userId: Int): List<NewsLike>
+
+    /** 删除新闻时清理对应点赞记录 */
+    @Query("DELETE FROM news_likes WHERE newsId = :newsId")
+    fun deleteByNewsId(newsId: String)
 }

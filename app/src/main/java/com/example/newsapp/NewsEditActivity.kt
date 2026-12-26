@@ -1,6 +1,7 @@
 package com.example.newsapp
 
 import android.os.Bundle
+import android.app.AlertDialog
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -107,6 +108,11 @@ class NewsEditActivity : AppCompatActivity() {
 
     private fun delete() {
         val news = editingNews ?: return
-        newsViewModel.deleteNews(news)
+        AlertDialog.Builder(this)
+            .setTitle("删除新闻")
+            .setMessage("确定要删除《${news.title}》吗？相关收藏、点赞、笔记和浏览记录也会一并删除。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("删除") { _, _ -> newsViewModel.deleteNews(news) }
+            .show()
     }
 }

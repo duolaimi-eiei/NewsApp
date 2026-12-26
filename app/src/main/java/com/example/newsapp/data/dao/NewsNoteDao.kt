@@ -22,4 +22,8 @@ interface NewsNoteDao {
 
     @Query("SELECT COUNT(*) FROM news_notes WHERE userId = :userId")
     fun countByUser(userId: Int): Int
+
+    /** 删除新闻时清理对应用户笔记 */
+    @Query("DELETE FROM news_notes WHERE newsId = :newsId")
+    fun deleteByNewsId(newsId: String)
 }
